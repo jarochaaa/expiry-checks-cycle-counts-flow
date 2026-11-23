@@ -2341,3 +2341,8 @@ button.ticket {
     background: rgba(255, 255, 255, 0.16);
   }
 }
+
+/* Weight-only sheet: single field, no underline */
+.qsheet__fields--one .qsheet__field {
+  border-bottom: 0;
+}

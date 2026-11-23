@@ -7,7 +7,7 @@ import ginger from './assets/products/ginger.svg';
 export type ProductId = 'sita' | 'burine' | 'chao' | 'avocado' | 'ginger';
 export type LocId = 'sita1' | 'burine' | 'chao1' | 'chao2' | 'avo1' | 'ginger1';
 
-/** unit = captures quantity · weighable = quantity AND weight (kg) · weight = weight (kg) only */
+/** unit = captures quantity · weight = weight (kg) only (weighable products). 'weighable' (qty + kg) is still supported but unused */
 export type ProductKind = 'unit' | 'weighable' | 'weight';
 
 export interface Product {
@@ -56,13 +56,13 @@ export const PRODUCTS: Record<ProductId, Product> = {
   },
   avocado: {
     id: 'avocado',
-    kind: 'weighable',
+    kind: 'weight',
     name: 'Hass Avocado (loose)',
     image: avocado,
     thumb: { x: 6, y: 6, w: 70, h: 70 },
     sku: '002021042710201',
     barcode: '88725580601',
-    expected: 9,
+    expected: 2.5,
   },
   ginger: {
     id: 'ginger',
@@ -100,7 +100,7 @@ export const LOCS: Loc[] = [
   { id: 'burine', product: 'burine', code: 'a22-154-100', num: 1, multi: false, dates: ['05.03.2027'], pass: [20] },
   { id: 'chao1', product: 'chao', code: 'a22-154-112', num: 1, multi: true, dates: ['12.12.2027', '21.11.2027', '07.08.2026'], pass: [5, 4, 3] },
   { id: 'chao2', product: 'chao', code: 'a22-155-114', num: 2, multi: true, dates: ['12.12.2027', '21.11.2027', '07.08.2026'], pass: [6, 4, 2] },
-  { id: 'avo1', product: 'avocado', code: 'a33-160-101', num: 1, multi: false, dates: ['18.12.2026', '02.01.2027'], pass: [5, 4], passW: [1.2, 0.9] },
+  { id: 'avo1', product: 'avocado', code: 'a33-160-101', num: 1, multi: false, dates: ['18.12.2026', '02.01.2027'], pass: [0, 0], passW: [1.5, 1] },
   { id: 'ginger1', product: 'ginger', code: 'a33-160-110', num: 1, multi: false, dates: ['30.11.2026', '14.12.2026'], pass: [0, 0], passW: [2.5, 1.5] },
 ];
 

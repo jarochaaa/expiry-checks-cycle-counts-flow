@@ -27,8 +27,8 @@ const EDGE_CASES: { title: string; steps: string[] }[] = [
     steps: ['Scan failed (no connection), wrong product scanned and send/complete failures: use the “Edge cases” group in the left panel.'],
   },
   {
-    title: '5 · Weighable product (units + kg)',
-    steps: ['Open task 67892 from Cycle Counts and scan Hass Avocado.', 'Each expiry card has Quantity and Weight. Tap either field: the sheet shows both, Enter moves from units to kg.', 'Match: 18.12.2026 → 5 units, 1.2 kg · 02.01.2027 → 4 units, 0.9 kg (expected 9 units).', 'Any other total of units triggers the Stock Discrepancy and a Recount.'],
+    title: '5 · Weighable product (kg)',
+    steps: ['Open task 67892 from Cycle Counts and scan Hass Avocado.', 'Each expiry card captures Weight (kg) only, no units. Tap the field to open the sheet.', 'Match: 18.12.2026 → 1.5 kg · 02.01.2027 → 1 kg (expected 2.5 kg).', 'Any other total triggers the Stock Discrepancy and a Recount.'],
   },
   {
     title: '6 · Weight-only product (kg)',
@@ -75,7 +75,7 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
     if (s.recount[loc.product]) lines.unshift('RECOUNT: all locations of this product start again from 0.');
   } else if (s.screen === 'audits') {
     title = 'Cycle Counts';
-    lines.push('Task 67891 is a built-in test task (3 unit products) so you can try Pelican without Inventory Management (IM). Task 67892 has the weighable products: Avocado (units + kg) and Ginger (kg only).');
+    lines.push('Task 67891 is a built-in test task (3 unit products) so you can try Pelican without Inventory Management (IM). Task 67892 has the weighable products: Avocado and Ginger (both kg only).');
     lines.push('Tasks sent from IM (Create Count Task → Expiry Checks → Expiry Sample → Create) land above it in To do, with the same ID as in IM and only their own SKUs.');
     lines.push('Removal Tasks is a view only.');
   } else if (s.screen === 'skus') {

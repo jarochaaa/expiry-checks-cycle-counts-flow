@@ -408,7 +408,7 @@ const qty = (date: string, v: string): Action[] => [{ type: 'openQty', date }, {
 const filled = (loc: LocId, ...vals: string[]): Action[] => [...scan(loc), ...LOC_BY_ID[loc].dates.flatMap((d, i) => qty(d, vals[i] ?? '0'))];
 const fill = (loc: LocId, ...vals: string[]): Action[] => [...filled(loc, ...vals), { type: 'confirm' }];
 const oos = (loc: LocId): Action[] => [{ type: 'swipe', loc }, { type: 'oos', loc }];
-// Weighable products live in their own task (67892): Avocado captures units + kg, Ginger captures kg only.
+// Weighable products live in their own task (67892): both capture kg only (weight + expiry date).
 const START_W: Action[] = [{ type: 'openTicket', id: '67892', scope: ['avocado', 'ginger'] }, { type: 'start' }];
 const qtyW = (date: string, units: string | null, kg: string): Action[] => [
   { type: 'openQty', date },
@@ -418,7 +418,7 @@ const qtyW = (date: string, units: string | null, kg: string): Action[] => [
 ];
 const filledW = (loc: LocId): Action[] => {
   const l = LOC_BY_ID[loc];
-  return [...scan(loc), ...l.dates.flatMap((d, i) => qtyW(d, l.product === 'avocado' ? String(l.pass[i]) : null, String(l.passW![i])))];
+  return [...scan(loc), ...l.dates.flatMap((d, i) => qtyW(d, null, String(l.passW![i])))];
 };
 const todo: Action = { type: 'tab', tab: 'todo' };
 const done: Action = { type: 'tab', tab: 'done' };
@@ -498,11 +498,11 @@ const RAW: Preset[] = [
 
   P('wk-skus', 'Weighable task · Avocado + Ginger', START_W),
   P('wk-avocado-done', 'Weighable task · Avocado counted', [...START_W, ...filledW('avo1'), { type: 'confirm' }, todo]),
-  P('wk-avocado', 'Avocado · units + weight (kg)', [...START_W, ...scan('avo1')]),
-  P('wk-avocado-entered', 'Avocado · units and kg entered', [...START_W, ...filledW('avo1'), hint]),
+  P('wk-avocado', 'Avocado · weight only (kg)', [...START_W, ...scan('avo1')]),
+  P('wk-avocado-entered', 'Avocado · kg entered', [...START_W, ...filledW('avo1'), hint]),
   P('wk-ginger', 'Ginger · weight only (kg)', [...START_W, ...scan('ginger1')]),
   P('wk-ginger-entered', 'Ginger · kg entered', [...START_W, ...filledW('ginger1'), hint]),
-  P('wk-qty-avocado', 'Quantity sheet · units + weight', [...AVO_OPEN, { type: 'openQty', date: '18.12.2026' }]),
+  P('wk-qty-avocado', 'Weight sheet · avocado (kg)', [...AVO_OPEN, { type: 'openQty', date: '18.12.2026' }]),
   P('wk-qty-ginger', 'Quantity sheet · weight only', [...GINGER_OPEN, { type: 'openQty', date: '30.11.2026' }]),
 
   P('qty-empty', 'Quantity sheet · empty', [...SITA_OPEN, { type: 'openQty', date: '12.12.2027' }]),
