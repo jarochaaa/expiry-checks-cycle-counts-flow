@@ -7,24 +7,36 @@ const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 /** How to recreate the edge cases on purpose (for the facilitator). */
 const EDGE_CASES: { title: string; steps: string[] }[] = [
   {
-    title: 'Add an expiry date that is not listed',
-    steps: ['Open any product (tap the scan icon).', 'Tap “Add Expiry Date”, pick a date that is not in the list in the calendar and Apply.', 'Type the units for that new date. The total now includes a third date.', 'To change a card’s date, tap its pencil icon, pick the new date and Apply (units are kept).', 'To remove an added expiry date, slide its card to the left and tap the dark red area (only added expiry dates can be deleted).'],
+    title: '1 · Add an expiry date that is not listed',
+    steps: ['Open any product (tap the scan icon).', 'Tap “Add Expiry Date”, pick a date that is not in the list in the calendar and Apply.', 'Type the units for that new date. The total now includes a third date.', 'To change a card’s date, tap its pencil icon, pick the new date and Apply (units are kept).', 'To remove an expiry date, see edge case 7.'],
   },
   {
-    title: 'Force a recount (Stock Discrepancy)',
+    title: '2 · Force a recount (Stock Discrepancy)',
     steps: ['Count a product with a total different from its expected units (e.g. Sita: 6 + 3 = 9 instead of 10).', 'Confirm. The product goes back to Recount: pills on its cards, a banner on the list and every location restarts from 0.', 'Count it again with the right numbers (or wrong ones) to finish the recount.'],
   },
   {
-    title: 'Out of Stock on a location',
+    title: '3 · Out of Stock on a location',
     steps: ['On the list, slide a card to the left and tap the red area (or swipe all the way).', 'On Chao Tuoi, marking location 2 Out of Stock also triggers a Recount, because the total no longer matches 24.'],
   },
   {
-    title: 'Same product in several locations',
+    title: '8 · Same product in several locations',
     steps: ['Chao Tuoi is listed twice from the start: a22-154-112 and a22-155-114 (Product on Multiple Locations).', 'Each location is counted on its own; the expected total is split: location 1 + location 2 = 24 units.'],
   },
   {
-    title: 'Errors you cannot trigger by tapping',
+    title: '4 · Errors you cannot trigger by tapping',
     steps: ['Scan failed (no connection), wrong product scanned and send/complete failures: use the “Edge cases” group in the left panel.'],
+  },
+  {
+    title: '5 · Weighable product (units + kg)',
+    steps: ['Open task 67892 from Cycle Counts and scan Hass Avocado.', 'Each expiry card has Quantity and Weight. Tap either field: the sheet shows both, Enter moves from units to kg.', 'Match: 18.12.2026 → 5 units, 1.2 kg · 02.01.2027 → 4 units, 0.9 kg (expected 9 units).', 'Any other total of units triggers the Stock Discrepancy and a Recount.'],
+  },
+  {
+    title: '6 · Weight-only product (kg)',
+    steps: ['In task 67892, scan Fresh Ginger Root: only Weight (kg) is captured.', 'Match: 30.11.2026 → 2.5 kg · 14.12.2026 → 1.5 kg (expected 4 kg).', 'Decimals accept a dot or a comma, up to 3 decimals.'],
+  },
+  {
+    title: '7 · Delete an expiry date',
+    steps: ['On any product page, slide an expiry card to the left and tap the dark red area.', 'The card disappears and its units / kg no longer count.'],
   },
 ];
 
@@ -63,7 +75,7 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
     if (s.recount[loc.product]) lines.unshift('RECOUNT: all locations of this product start again from 0.');
   } else if (s.screen === 'audits') {
     title = 'Cycle Counts';
-    lines.push('Task 67891 is a built-in test task (all 3 products) so you can try Pelican without Inventory Management (IM).');
+    lines.push('Task 67891 is a built-in test task (3 unit products) so you can try Pelican without Inventory Management (IM). Task 67892 has the weighable products: Avocado (units + kg) and Ginger (kg only).');
     lines.push('Tasks sent from IM (Create Count Task → Expiry Checks → Expiry Sample → Create) land above it in To do, with the same ID as in IM and only their own SKUs.');
     lines.push('Removal Tasks is a view only.');
   } else if (s.screen === 'skus') {
@@ -81,6 +93,7 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
   } else if (s.screen === 'summary') {
     title = 'Summary';
     lines.push('“Got it!” or the back arrow restarts the prototype.');
+    lines.push('The Android Back button (bottom bar) closes the top layer: alert, sheet, product page, list.');
   }
 
   return (

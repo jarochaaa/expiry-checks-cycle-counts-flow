@@ -185,8 +185,12 @@ img {
     align-items: flex-start;
     gap: 24px;
   }
+  :root {
+    /* the phone never grows past the Figma device (412 x 917); on shorter windows it follows the browser height */
+    --phone-h: min(917px, var(--stage-h));
+  }
   .app {
-    height: var(--stage-h); /* phone, website and hints column all follow the browser height */
+    height: var(--phone-h);
   }
   /* Title card above each product: what it is, in one glance */
   .board__title {
@@ -245,7 +249,7 @@ img {
     gap: 12px;
     width: 280px;
     /* same height as the phone: the hints box takes what is left under View and App language and scrolls inside */
-    height: var(--stage-h);
+    height: var(--phone-h);
     position: sticky;
     top: 0;
   }

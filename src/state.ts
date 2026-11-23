@@ -116,6 +116,7 @@ export type Action =
   | { type: 'tab'; tab: Tab }
   | { type: 'scan'; loc: LocId }
   | { type: 'pdpBack' }
+  | { type: 'androidBack' }
   | { type: 'closeHint' }
   | { type: 'openQty'; date: string; field?: 'qty' | 'weight' }
   | { type: 'qtyType'; value: string; field?: 'qty' | 'weight' }
@@ -246,6 +247,17 @@ export function reducer(s: State, a: Action): State {
       return { ...s, tab: a.tab, swipe: null };
     case 'scan':
       return { ...s, pdp: { loc: a.loc, batches: s.locs[a.loc].batches.map((b) => ({ ...b })), banner: false, sheet: null }, swipe: null, alert: null };
+    case 'androidBack': {
+      // the system Back button: closes whatever is on top, one layer per press
+      if (s.sending) return s;
+      if (s.alert) return { ...s, alert: null };
+      if (s.detail) return { ...s, detail: null };
+      if (s.pdp) return s.pdp.sheet ? withSheet(s, null) : { ...s, pdp: null };
+      if (s.sheet) return { ...s, sheet: null };
+      if (s.swipe) return { ...s, swipe: null };
+      if (s.screen === 'skus' || s.screen === 'language' || s.screen === 'summary') return reducer(s, { type: 'back' });
+      return s; // Cycle Counts is the root: nothing to go back to
+    }
     case 'pdpBack':
       return { ...s, pdp: null };
     case 'closeHint':

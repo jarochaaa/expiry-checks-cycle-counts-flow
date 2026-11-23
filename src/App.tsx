@@ -20,6 +20,43 @@ import { SHOW_TASK_BANNER, taskFor } from './tasks';
 
 const SEND_MS = 1400;
 
+/** Link icon next to "View": copies a URL that opens the prototype on this very view (and language). */
+function CopyLink({ code, lang }: { code: string; lang: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}${window.location.pathname}?view=${code}${lang !== 'en' ? `&lang=${lang}` : ''}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = url;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <button type="button" className="copy-link" aria-label={`Copy link to view ${code}`} title={`Copy link to view ${code}`} onClick={copy}>
+      {copied ? (
+        <span>Copied</span>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+          <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/** ?view=E12&lang=es opens that view: a Pelican preset code, or an Inventory Management one (IM…). */
+const LINK = new URLSearchParams(window.location.search);
+const LINK_VIEW = LINK.get('view');
+const LINK_LANG = LINK.get('lang');
+
 /** Website views reachable from the navigator (codes are derived in InventoryManagement). */
 const WEB_VIEWS: { id: WebCommand['id']; group: string; label: string }[] = [
   { id: 'IM1', group: 'Cycle Count History', label: 'Regular Counts' },
@@ -51,6 +88,7 @@ const USE_CASES: { title: string; hint: string; steps: string[] }[] = [
   { title: 'EDGE CASE 5 · Weighable product', hint: 'Task 67892 · Avocado: units + kg', steps: ['wk-skus', 'wk-avocado', 'wk-qty-avocado', 'wk-avocado-entered', 'wk-avocado-done'] },
   { title: 'EDGE CASE 6 · Weight-only product', hint: 'Task 67892 · Ginger: kg only', steps: ['wk-ginger', 'wk-qty-ginger', 'wk-ginger-entered'] },
   { title: 'EDGE CASE 7 · Delete an expiry date', hint: 'Slide an expiry card to the left', steps: ['pdp-three'] },
+  { title: 'EDGE CASE 8 · Same product, two locations', hint: 'Chao Tuoi 1 and 2 add up to 24', steps: ['chao2-created', 'pdp-three-loc2'] },
   { title: 'EDGE CASE 4 · Errors', hint: 'Cannot be triggered by tapping', steps: ['alert-network', 'alert-wrong', 'alert-complete', 'alert-send'] },
 ];
 const SAMPLE_TASK: CreatedTask = { id: '67893', date: '', skus: 3, products: ['sita', 'burine', 'chao'] };
@@ -58,7 +96,12 @@ const SAMPLE_TASK: CreatedTask = { id: '67893', date: '', skus: 3, products: ['s
 export default function App() {
   const box = useRef<HTMLDivElement>(null);
   const [navOpen, setNavOpen] = useState(true);
-  const [s, dispatch] = useReducer(reducer, initialState);
+  const [s, dispatch] = useReducer(reducer, initialState, (init) => {
+    const lang = LANGS.some((l) => l.id === LINK_LANG) ? (LINK_LANG as typeof init.lang) : init.lang;
+    const preset = LINK_VIEW ? PRESETS.find((p) => p.code === LINK_VIEW) : undefined;
+    const base = { ...init, lang };
+    return preset ? reducer(base, { type: 'jump', preset: preset.id }) : base;
+  });
   // Tasks created in Inventory Management arrive in Pelican's Audits list
   const [created, setCreated] = useState<CreatedTask[]>([]);
   // Counts finished in Pelican flow back to the same task in Inventory Management
@@ -95,6 +138,14 @@ export default function App() {
     setWebCmd((c) => ({ id, n: (c?.n ?? 0) + 1 }));
     show(webRef.current);
   };
+
+  // Opening a shared link: land on that view (website views via the same command the navigator sends)
+  useEffect(() => {
+    if (!LINK_VIEW) return;
+    if (/^IM\d+$/.test(LINK_VIEW) && WEB_VIEWS.some((v) => v.id === LINK_VIEW)) goWeb(LINK_VIEW as WebCommand['id']);
+    else if (PRESETS.some((p) => p.code === LINK_VIEW)) setTimeout(() => show(appRef.current), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (s.screen !== 'summary' || !created.some((c) => c.id === s.taskId)) return;
@@ -236,6 +287,7 @@ export default function App() {
               </span>
               <span className="board__tag board__tag--view">
                 View <b>{webCode}</b>
+                <CopyLink code={webCode} lang="en" />
               </span>
             </div>
           </header>
@@ -253,6 +305,17 @@ export default function App() {
             </div>
           </header>
           <div className="board__row">
+      <div className="android" aria-label="Android device">
+       <div className="android__screen">
+        <div className="android__status" aria-hidden>
+          <span className="android__time">13:07</span>
+          <span className="android__cam" />
+          <span className="android__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 11.5 0.5 3.6a10.7 10.7 0 0 1 15 0z" /></svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="#fff"><path d="M12 12V0L0 12z" /></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none"><rect x="0.5" y="1" width="16" height="10" rx="2.5" stroke="#fff" /><rect x="2" y="2.5" width="11" height="7" rx="1.2" fill="#fff" /><rect x="17.5" y="4" width="2" height="4" rx="1" fill="#fff" /></svg>
+          </span>
+        </div>
       <div className={SHOW_TASK_BANNER ? 'app' : 'app app--no-banner'}>
         {SHOW_TASK_BANNER && <TaskBanner task={taskFor(s)} code={codeFor(s)} />}
 
@@ -279,9 +342,25 @@ export default function App() {
           )}
         </div>
       </div>
+        <nav className="android__nav" aria-label="Android navigation">
+          <button type="button" aria-label="Back" onClick={() => dispatch({ type: 'androidBack' })}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M18 3v18L4 12z" transform="rotate(0 12 12)" /></svg>
+          </button>
+          <button type="button" aria-label="Home" onClick={() => dispatch({ type: 'reset' })}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><circle cx="12" cy="12" r="8" /></svg>
+          </button>
+          <button type="button" aria-label="Recent apps" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><rect x="4" y="4" width="16" height="16" rx="3" /></svg>
+          </button>
+        </nav>
+       </div>
+      </div>
           <div className="side">
-            <div className="view-tag" aria-hidden>
-              View <b>{codeFor(s) ?? '·'}</b>
+            <div className="view-tag">
+              <span>
+                View <b>{codeFor(s) ?? '·'}</b>
+              </span>
+              <CopyLink code={codeFor(s)} lang={s.lang} />
             </div>
 
             <div className="lang-switch" role="group" aria-label="App language">
