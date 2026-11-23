@@ -1,0 +1,41 @@
+src/i18n.tsx
+  s_1bf2109d03fa68::t_691bbd3832d2b1 45,103,159
+src/styles/components.css
+  s_1bf2109d03fa68::t_691bbd3832d2b1 2183-2222
+src/App.tsx
+  s_1bf2109d03fa68::t_f8a0d47ba3a73c 51-53
+src/data.ts
+  s_1bf2109d03fa68::t_f3aab08324cb31 4-5,7-11,15,22,29,39,49,57-76,91-92,103-104,120-121,123-130
+  s_1bf2109d03fa68::t_cabaf2ff29665b 146-149,151-152
+src/assets/products/avocado.svg
+  s_1bf2109d03fa68::t_f3aab08324cb31 1
+src/screens/Audits.tsx
+  s_1bf2109d03fa68::t_cabaf2ff29665b 2,76,80
+src/assets/products/ginger.svg
+  s_1bf2109d03fa68::t_f3aab08324cb31 1
+src/components/LocationCard.tsx
+  s_1bf2109d03fa68::t_691bbd3832d2b1 1,27,51,69
+src/screens/Pdp.tsx
+  s_1bf2109d03fa68::t_691bbd3832d2b1 4,34,36,42-43,51-109,191-192,254-269,272,287
+src/components/TesterNotes.tsx
+  s_1bf2109d03fa68::t_f8a0d47ba3a73c 1,43,51-57,62
+src/state.ts
+  s_1bf2109d03fa68::t_cabaf2ff29665b 1,399-410,427-429,431-433,487-495,527-528,532,534,548
+  s_1bf2109d03fa68::t_a8fc25797f1dab 13-14,24,79-80,92,120-122,180-181,256-261,266-270,276-278,281,284,287-288,293-294,325,329,334,343,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "58ccff2c3094655308b09e56f6227f409aa93532",
+  "prompts": {},
+  "sessions": {
+    "s_1bf2109d03fa68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a9e0db0-cf9e-4bc4-adb2-c27988ec01f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
