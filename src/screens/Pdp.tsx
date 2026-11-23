@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SwipeOOS } from '../components/SwipeOOS';
 import type { Dispatch } from 'react';
-import { LOC_BY_ID, PRODUCTS, batchTotal, fmtDate } from '../data';
+import { LOC_BY_ID, PRODUCTS, batchHas, fmtDate, fmtKg } from '../data';
 import type { Pdp as PdpState } from '../state';
 import type { Action } from '../state';
 import { icons } from '../components/icons';
@@ -31,14 +31,16 @@ function QtySheet({ pdp, dispatch }: { pdp: PdpState; dispatch: Dispatch<Action>
   const { t } = useI18n();
   const sheet = pdp.sheet as Extract<PdpState['sheet'], { kind: 'qty' }>;
   const loc = LOC_BY_ID[pdp.loc];
+  const kind = PRODUCTS[loc.product].kind;
   const ref = useRef<HTMLInputElement>(null);
+  const refW = useRef<HTMLInputElement>(null);
   const inset = useKeyboardInset(true);
   // The sheet stays open while it moves on to the next expiry date: only that swap is animated
   const first = useRef(sheet.date);
   const advanced = first.current !== sheet.date;
   useEffect(() => {
-    ref.current?.focus();
-  }, [sheet.date]);
+    (sheet.field === 'weight' ? refW : ref).current?.focus();
+  }, [sheet.date, sheet.field]);
   return (
     <div className="p-overlay pl" style={{ paddingBottom: inset }} onClick={() => dispatch({ type: 'sheetCancel' })}>
       <div className="qsheet" role="dialog" aria-label="Quantity" onClick={(e) => e.stopPropagation()}>
@@ -46,20 +48,65 @@ function QtySheet({ pdp, dispatch }: { pdp: PdpState; dispatch: Dispatch<Action>
         <div className="loc-tag"><bdi>{loc.code}</bdi></div>
         <p className="qsheet__label">{t('countAll')}</p>
         <span className="ptag">{sheet.date}</span>
-        <input
-          ref={ref}
-          className="qsheet__input"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          enterKeyHint="done"
-          autoComplete="off"
-          placeholder="0"
-          aria-label={t('quantity')}
-          value={sheet.value}
-          onChange={(e) => dispatch({ type: 'qtyType', value: e.target.value })}
-          onKeyDown={(e) => e.key === 'Enter' && dispatch({ type: 'qtyDone' })}
-        />
+        {kind === 'unit' ? (
+          <input
+            ref={ref}
+            className="qsheet__input"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder="0"
+            aria-label={t('quantity')}
+            value={sheet.value}
+            onChange={(e) => dispatch({ type: 'qtyType', value: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && dispatch({ type: 'qtyDone' })}
+          />
+        ) : (
+          <div className={cx('qsheet__fields', kind === 'weight' && 'qsheet__fields--one')}>
+            {kind === 'weighable' && (
+              <label className={cx('qsheet__field', sheet.field === 'qty' && 'is-on')}>
+                <span>{t('quantity')}</span>
+                <input
+                  ref={ref}
+                  className="qsheet__input qsheet__input--sm"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="next"
+                  autoComplete="off"
+                  placeholder="0"
+                  aria-label={t('quantity')}
+                  value={sheet.value}
+                  onFocus={() => sheet.field !== 'qty' && dispatch({ type: 'qtyField', field: 'qty' })}
+                  onChange={(e) => dispatch({ type: 'qtyType', value: e.target.value, field: 'qty' })}
+                  onKeyDown={(e) => e.key === 'Enter' && dispatch({ type: 'qtyField', field: 'weight' })}
+                />
+              </label>
+            )}
+            <label className={cx('qsheet__field', sheet.field === 'weight' && 'is-on')}>
+              <span>{t('weight')}</span>
+              <div className="qsheet__kg">
+                <input
+                  ref={refW}
+                  className="qsheet__input qsheet__input--sm"
+                  type="text"
+                  inputMode="decimal"
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  placeholder="0"
+                  aria-label={t('weight')}
+                  value={sheet.weight}
+                  onFocus={() => sheet.field !== 'weight' && dispatch({ type: 'qtyField', field: 'weight' })}
+                  onChange={(e) => dispatch({ type: 'qtyType', value: e.target.value, field: 'weight' })}
+                  onKeyDown={(e) => e.key === 'Enter' && dispatch({ type: 'qtyDone' })}
+                />
+                <b>kg</b>
+              </div>
+            </label>
+          </div>
+        )}
         </div>
         <button type="button" className="p-btn" onClick={() => dispatch({ type: 'qtyDone' })}>
           {t('done')}
@@ -141,7 +188,8 @@ export function PdpScreen({ pdp, recount, hintClosed, dispatch }: { pdp: PdpStat
   const { t, rich } = useI18n();
   const loc = LOC_BY_ID[pdp.loc];
   const product = PRODUCTS[loc.product];
-  const total = batchTotal(pdp.batches);
+  const kind = product.kind;
+  const hasAny = pdp.batches.some(batchHas);
   const [slid, setSlid] = useState<string | null>(null); // added batch whose delete area is open
 
   // After typing a quantity, bring the next empty batch card into view.
@@ -203,16 +251,25 @@ export function PdpScreen({ pdp, recount, hintClosed, dispatch }: { pdp: PdpStat
                   </button>
                 </div>
                 <div className="batch__line" />
-                <div className="batch__qty">
-                  <span>{t('quantity')}</span>
-                  <button type="button" className="qty-field" aria-label={`${t('quantity')} ${b.date}`} onClick={() => dispatch({ type: 'openQty', date: b.date })}>
-                    {b.qty}
-                  </button>
-                </div>
+                {kind !== 'weight' && (
+                  <div className="batch__qty">
+                    <span>{t('quantity')}</span>
+                    <button type="button" className="qty-field" aria-label={`${t('quantity')} ${b.date}`} onClick={() => dispatch({ type: 'openQty', date: b.date, field: 'qty' })}>
+                      {b.qty}
+                    </button>
+                  </div>
+                )}
+                {kind !== 'unit' && (
+                  <div className="batch__qty">
+                    <span>{t('weight')}</span>
+                    <button type="button" className="qty-field" aria-label={`${t('weight')} ${b.date}`} onClick={() => dispatch({ type: 'openQty', date: b.date, field: 'weight' })}>
+                      <bdi>{fmtKg(b.weight)} kg</bdi>
+                    </button>
+                  </div>
+                )}
               </section>
             );
-            // Batches added by the picker (not in the system's list) slide left to be deleted
-            if (loc.dates.includes(b.date)) return <div key={b.date}>{card}</div>;
+            // Every expiry card slides left to be deleted
             return (
               <div key={b.date} data-date-wrap={b.date}>
                 <SwipeOOS kind="delete" open={slid === b.date} onOpen={() => setSlid(b.date)} onClose={() => setSlid(null)} onOOS={() => (setSlid(null), dispatch({ type: 'deleteBatch', date: b.date }))}>
@@ -227,7 +284,7 @@ export function PdpScreen({ pdp, recount, hintClosed, dispatch }: { pdp: PdpStat
         <button type="button" className="p-btn p-btn--outline" onClick={() => dispatch({ type: 'openCalendar' })}>
           {t('addBatches')}
         </button>
-        <button type="button" className="p-btn" disabled={total === 0} onClick={() => dispatch({ type: 'confirm' })}>
+        <button type="button" className="p-btn" disabled={!hasAny} onClick={() => dispatch({ type: 'confirm' })}>
           {t('confirm')}
         </button>
       </div>

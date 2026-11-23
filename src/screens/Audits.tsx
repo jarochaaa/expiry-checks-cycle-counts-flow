@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react';
-import { COUNT_TICKETS, REMOVAL_TICKETS } from '../data';
+import { COUNT_TICKETS, REMOVAL_TICKETS, WEIGHABLE_SCOPE } from '../data';
 import type { ProductId, Ticket } from '../data';
 import type { Action, AuditsTab } from '../state';
 import { icons } from '../components/icons';
@@ -73,11 +73,11 @@ export function Audits({ tab, created, dispatch }: { tab: AuditsTab; created: { 
         <div className="audits__scroll">
           <p className="audits__section">{t('inProgress')}</p>
           {data.inProgress.map((t) => (
-            <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products }) : undefined} />
+            <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products ?? WEIGHABLE_SCOPE[t.id] }) : undefined} />
           ))}
           <p className="audits__section">{t('toDo')}</p>
           {data.todo.map((t) => (
-            <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products }) : undefined} />
+            <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products ?? WEIGHABLE_SCOPE[t.id] }) : undefined} />
           ))}
         </div>
 

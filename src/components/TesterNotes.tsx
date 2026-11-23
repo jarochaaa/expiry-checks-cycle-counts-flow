@@ -1,4 +1,4 @@
-import { LOCS, LOC_BY_ID, PRODUCTS, batchTotal, productLocs } from '../data';
+import { LOCS, LOC_BY_ID, PRODUCTS, batchTotal, productLocs, weightTotal } from '../data';
 import { allDone } from '../state';
 import type { State } from '../state';
 
@@ -40,7 +40,7 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
     const all = productLocs(loc.product);
     const idx = all.indexOf(loc.id) + 1;
     title = p.name;
-    lines.push(`Expected total: ${p.expected} units${all.length > 1 ? ` across ${all.length} locations` : ''}.`);
+    lines.push(`Expected total: ${p.expected} ${p.kind === 'weight' ? 'kg' : 'units'}${all.length > 1 ? ` across ${all.length} locations` : ''}.`);
     lines.push(`This location (${loc.code}) has ${loc.dates.length} expiry date${loc.dates.length > 1 ? 's' : ''}: ${loc.dates.join(', ')}.`);
     if (all.length > 1) {
       const others = all.filter((l) => l !== loc.id).map((l) => `${LOC_BY_ID[l].code} (location ${LOC_BY_ID[l].num})`);
@@ -48,13 +48,18 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
       const counted = all.filter((l) => l !== loc.id && s.locs[l].done).reduce((n, l) => n + s.locs[l].count, 0);
       if (counted) lines.push(`Already counted elsewhere: ${counted}. This location needs ${p.expected - counted} to match.`);
     }
-    match = loc.dates.map((date, i) => ({ date, qty: loc.pass[i] }));
-    lines.push(`Those quantities add up to ${sum(loc.pass)} units at this location.`);
+    if (p.kind === 'unit') {
+      match = loc.dates.map((date, i) => ({ date, qty: loc.pass[i] }));
+      lines.push(`Those quantities add up to ${sum(loc.pass)} units at this location.`);
+    } else {
+      lines.push(p.kind === 'weight' ? 'Weight-only product: type the kg per date, e.g. ' + loc.dates.map((d, i) => `${d} → ${loc.passW![i]} kg`).join(', ') + ` (total ${sum(loc.passW!)} kg).` : 'Weighable product: type units AND kg per date, e.g. ' + loc.dates.map((d, i) => `${d} → ${loc.pass[i]} units, ${loc.passW![i]} kg`).join(', ') + ` (total ${sum(loc.pass)} units).`);
+      lines.push('Decimals use a dot or comma (up to 3 decimals). Enter moves from units to kg.');
+    }
     if (idx === all.length) {
       const others = all.filter((l) => l !== loc.id).reduce((n, l) => n + s.locs[l].count, 0);
       lines.push(`To see a Stock Discrepancy: type a total other than ${p.expected - others}, then Confirm.`);
     }
-    lines.push(`Typed so far: ${batchTotal(s.pdp.batches)}. “Add Expiry Date” adds an expiry date that is not listed.`);
+    lines.push(`Typed so far: ${p.kind === 'weight' ? weightTotal(s.pdp.batches) + ' kg' : batchTotal(s.pdp.batches)}. Swipe a card to the left to delete that expiry date. “Add Expiry Date” adds an expiry date that is not listed.`);
     if (s.recount[loc.product]) lines.unshift('RECOUNT: all locations of this product start again from 0.');
   } else if (s.screen === 'audits') {
     title = 'Cycle Counts';

@@ -1,4 +1,4 @@
-import { LOCS, LOC_BY_ID, LOC_ORDER, PRODUCTS, batchTotal, defaultBatches, fmtDate, productLocs } from './data';
+import { LOCS, LOC_BY_ID, LOC_ORDER, PRODUCTS, batchHas, batchTotal, defaultBatches, fmtDate, productLocs, round3, weightTotal } from './data';
 import type { Batch, LocId, ProductId } from './data';
 import type { Lang } from './i18n';
 
@@ -10,6 +10,8 @@ export type Pill = 'counting' | 'recount' | null;
 export interface LocState {
   done: boolean;
   count: number;
+  /** kg counted (weighable and weight-only products) */
+  weight: number;
   oos: boolean;
   /** processing order, newest = highest (drives the Processed tab order) */
   seq: number;
@@ -19,7 +21,7 @@ export interface LocState {
 
 export type PdpSheet =
   | null
-  | { kind: 'qty'; date: string; isNew: boolean; value: string }
+  | { kind: 'qty'; date: string; isNew: boolean; value: string; /** kg typed, as text */ weight: string; /** input in focus */ field: 'qty' | 'weight' }
   | { kind: 'calendar'; viewY: number; viewM: number; y: number; m: number; d: number; /** date of the card being edited (pencil); absent = adding a new expiry date */ edit?: string };
 
 /** Product detail page of a location: one card per expiry date. */
@@ -74,8 +76,8 @@ export interface State {
   alertId: number;
 }
 
-const emptyLoc = (id: LocId): LocState => ({ done: false, count: 0, oos: false, seq: 0, batches: defaultBatches(id) });
-const zeroed = (b: Batch[]): Batch[] => b.map((x) => ({ ...x, qty: 0 }));
+const emptyLoc = (id: LocId): LocState => ({ done: false, count: 0, weight: 0, oos: false, seq: 0, batches: defaultBatches(id) });
+const zeroed = (b: Batch[]): Batch[] => b.map((x) => ({ ...x, qty: 0, weight: 0 }));
 
 export const initialState: State = {
   lang: 'en',
@@ -87,7 +89,7 @@ export const initialState: State = {
   sending: false,
   tab: 'todo',
   locs: Object.fromEntries(LOC_ORDER.map((id) => [id, emptyLoc(id)])) as Record<LocId, LocState>,
-  recount: { sita: false, burine: false, chao: false },
+  recount: { sita: false, burine: false, chao: false, avocado: false, ginger: false },
   recountFirst: {},
   firstCount: {},
   banner: false,
@@ -115,8 +117,9 @@ export type Action =
   | { type: 'scan'; loc: LocId }
   | { type: 'pdpBack' }
   | { type: 'closeHint' }
-  | { type: 'openQty'; date: string }
-  | { type: 'qtyType'; value: string }
+  | { type: 'openQty'; date: string; field?: 'qty' | 'weight' }
+  | { type: 'qtyType'; value: string; field?: 'qty' | 'weight' }
+  | { type: 'qtyField'; field: 'qty' | 'weight' }
   | { type: 'qtyDone' }
   | { type: 'openCalendar' }
   | { type: 'editBatchDate'; date: string }
@@ -174,7 +177,8 @@ export const pillFor = (s: State, id: LocId): Pill => {
 export const allDone = (s: State) => scopedLocs(s).every((id) => s.locs[id].done);
 
 const productComplete = (s: State, p: ProductId) => productLocs(p).every((l) => s.locs[l].done);
-const productTotal = (s: State, p: ProductId) => productLocs(p).reduce((n, l) => n + s.locs[l].count, 0);
+const productTotal = (s: State, p: ProductId) => round3(productLocs(p).reduce((n, l) => n + (PRODUCTS[p].kind === 'weight' ? s.locs[l].weight : s.locs[l].count), 0));
+const firstField = (p: ProductId): 'qty' | 'weight' => (PRODUCTS[p].kind === 'weight' ? 'weight' : 'qty');
 
 /* ---------- reducer ---------- */
 
@@ -249,33 +253,45 @@ export function reducer(s: State, a: Action): State {
     case 'openQty': {
       if (!s.pdp) return s;
       const cur = s.pdp.batches.find((b) => b.date === a.date);
-      return withSheet(s, { kind: 'qty', date: a.date, isNew: false, value: cur && cur.qty ? String(cur.qty) : '' });
+      return withSheet(s, { kind: 'qty', date: a.date, isNew: false, value: cur && cur.qty ? String(cur.qty) : '', weight: cur && cur.weight ? String(cur.weight) : '', field: a.field ?? firstField(LOC_BY_ID[s.pdp.loc].product) });
+    }
+    case 'qtyField': {
+      const sh = s.pdp?.sheet;
+      if (!sh || sh.kind !== 'qty') return s;
+      return withSheet(s, { ...sh, field: a.field });
     }
     case 'qtyType': {
       const sh = s.pdp?.sheet;
       if (!sh || sh.kind !== 'qty') return s;
+      if ((a.field ?? sh.field) === 'weight') {
+        // kg: digits and one decimal separator, up to 3 decimals
+        const v = a.value.replace(',', '.').replace(/[^\d.]/g, '');
+        return /^\d{0,3}(\.\d{0,3})?$/.test(v) ? withSheet(s, { ...sh, weight: v }) : s;
+      }
       return withSheet(s, { ...sh, value: a.value.replace(/\D/g, '').slice(0, 5) });
     }
     case 'qtyDone': {
       const sh = s.pdp?.sheet;
       if (!s.pdp || !sh || sh.kind !== 'qty') return s;
-      const qty = sh.value ? parseInt(sh.value, 10) : 0;
+      const kind = PRODUCTS[LOC_BY_ID[s.pdp.loc].product].kind;
+      const qty = kind !== 'weight' && sh.value ? parseInt(sh.value, 10) : 0;
+      const weight = kind !== 'unit' && sh.weight ? round3(parseFloat(sh.weight) || 0) : 0;
       const exists = s.pdp.batches.some((b) => b.date === sh.date);
       const prev = s.pdp.batches.find((b) => b.date === sh.date);
-      const batches = exists ? s.pdp.batches.map((b) => (b.date === sh.date ? { ...b, qty } : b)) : [...s.pdp.batches, { date: sh.date, qty }];
+      const batches = exists ? s.pdp.batches.map((b) => (b.date === sh.date ? { ...b, qty, weight } : b)) : [...s.pdp.batches, { date: sh.date, qty, weight }];
       // First time a date is captured → the same sheet moves on to the next date still to capture (one tap less)
       let sheet: PdpSheet = null;
-      if (!sh.isNew && qty > 0 && (!prev || prev.qty === 0)) {
+      if (!sh.isNew && (qty > 0 || weight > 0) && (!prev || !batchHas(prev))) {
         const i = batches.findIndex((b) => b.date === sh.date);
         const order = [...batches.slice(i + 1), ...batches.slice(0, i)];
-        const next = order.find((b) => b.qty === 0);
-        if (next) sheet = { kind: 'qty', date: next.date, isNew: false, value: '' };
+        const next = order.find((b) => !batchHas(b));
+        if (next) sheet = { kind: 'qty', date: next.date, isNew: false, value: '', weight: '', field: firstField(LOC_BY_ID[s.pdp.loc].product) };
       }
       return { ...s, hintClosed: true, pdp: { ...s.pdp, batches, banner: false, sheet } };
     }
     case 'deleteBatch': {
-      // only batches the picker added can be removed (the system's own expiry dates stay)
-      if (!s.pdp || LOC_BY_ID[s.pdp.loc].dates.includes(a.date)) return s;
+      // swipe left on any expiry card removes that batch
+      if (!s.pdp) return s;
       return { ...s, pdp: { ...s.pdp, batches: s.pdp.batches.filter((b) => b.date !== a.date) } };
     }
     case 'openCalendar':
@@ -306,16 +322,16 @@ export function reducer(s: State, a: Action): State {
         if (date === sh.edit) return withSheet(s, null);
         const rest = s.pdp!.batches.filter((b) => b.date !== sh.edit);
         const hit = rest.find((b) => b.date === date);
-        const batches = hit ? rest.map((b) => (b.date === date ? { ...b, qty: b.qty + moved.qty } : b)) : s.pdp!.batches.map((b) => (b.date === sh.edit ? { ...b, date } : b));
+        const batches = hit ? rest.map((b) => (b.date === date ? { ...b, qty: b.qty + moved.qty, weight: round3(b.weight + moved.weight) } : b)) : s.pdp!.batches.map((b) => (b.date === sh.edit ? { ...b, date } : b));
         return { ...s, pdp: { ...s.pdp!, batches, sheet: null } };
       }
       const cur = s.pdp!.batches.find((b) => b.date === date);
-      return withSheet(s, { kind: 'qty', date, isNew: !cur, value: cur && cur.qty ? String(cur.qty) : '' });
+      return withSheet(s, { kind: 'qty', date, isNew: !cur, value: cur && cur.qty ? String(cur.qty) : '', weight: cur && cur.weight ? String(cur.weight) : '', field: firstField(LOC_BY_ID[s.pdp!.loc].product) });
     }
     case 'sheetCancel':
       return withSheet(s, null);
     case 'confirm': {
-      if (!s.pdp || s.pdp.sheet || batchTotal(s.pdp.batches) === 0) return s;
+      if (!s.pdp || s.pdp.sheet || !s.pdp.batches.some(batchHas)) return s;
       const { loc, batches } = s.pdp;
       const seq = s.seq + 1;
       const next: State = {
@@ -324,7 +340,7 @@ export function reducer(s: State, a: Action): State {
         unlocked: unlockAfter(s, loc),
         events: s.events + 1,
         seq,
-        locs: { ...s.locs, [loc]: { done: true, count: batchTotal(batches), oos: false, seq, batches } },
+        locs: { ...s.locs, [loc]: { done: true, count: batchTotal(batches), weight: weightTotal(batches), oos: false, seq, batches } },
       };
       return afterCount(next, loc, true);
     }
@@ -338,7 +354,7 @@ export function reducer(s: State, a: Action): State {
         unlocked: unlockAfter(s, a.loc),
         events: s.events + 1,
         seq,
-        locs: { ...s.locs, [a.loc]: { done: true, count: 0, oos: true, seq, batches: zeroed(s.locs[a.loc].batches) } },
+        locs: { ...s.locs, [a.loc]: { done: true, count: 0, weight: 0, oos: true, seq, batches: zeroed(s.locs[a.loc].batches) } },
       };
       return afterCount(next, a.loc, false);
     }
@@ -380,6 +396,18 @@ const qty = (date: string, v: string): Action[] => [{ type: 'openQty', date }, {
 const filled = (loc: LocId, ...vals: string[]): Action[] => [...scan(loc), ...LOC_BY_ID[loc].dates.flatMap((d, i) => qty(d, vals[i] ?? '0'))];
 const fill = (loc: LocId, ...vals: string[]): Action[] => [...filled(loc, ...vals), { type: 'confirm' }];
 const oos = (loc: LocId): Action[] => [{ type: 'swipe', loc }, { type: 'oos', loc }];
+// Weighable products live in their own task (67892): Avocado captures units + kg, Ginger captures kg only.
+const START_W: Action[] = [{ type: 'openTicket', id: '67892', scope: ['avocado', 'ginger'] }, { type: 'start' }];
+const qtyW = (date: string, units: string | null, kg: string): Action[] => [
+  { type: 'openQty', date },
+  ...(units != null ? [{ type: 'qtyType', value: units, field: 'qty' } as Action] : []),
+  { type: 'qtyType', value: kg, field: 'weight' },
+  { type: 'qtyDone' },
+];
+const filledW = (loc: LocId): Action[] => {
+  const l = LOC_BY_ID[loc];
+  return [...scan(loc), ...l.dates.flatMap((d, i) => qtyW(d, l.product === 'avocado' ? String(l.pass[i]) : null, String(l.passW![i])))];
+};
 const todo: Action = { type: 'tab', tab: 'todo' };
 const done: Action = { type: 'tab', tab: 'done' };
 const hint: Action = { type: 'closeHint' };
@@ -396,7 +424,13 @@ const RC1: Action[] = [...S3, ...oos('chao2')];
 // Wrong total typed on the new location → discrepancy shown on the product page itself
 const DM: Action[] = [...S3, ...filled('chao2', '6', '4', '1'), { type: 'confirm' }];
 
+const AVO_OPEN: Action[] = [...START_W, ...scan('avo1'), hint];
+const GINGER_OPEN: Action[] = [...START_W, ...scan('ginger1'), hint];
+
 const CODES: Record<string, string> = {
+  'wk-skus': 'C10', 'wk-avocado-done': 'C11',
+  'wk-avocado': 'E10', 'wk-ginger': 'E11', 'wk-avocado-entered': 'E12', 'wk-ginger-entered': 'E13',
+  'wk-qty-avocado': 'F5', 'wk-qty-ginger': 'F6',
   'audits': 'A1', 'removal': 'A2', 'language': 'A3', 'start': 'B1',
   'skus': 'C1', 'sita-done-todo': 'C2', 'burine-done-todo': 'C3', 'chao2-created': 'C4', 'chao2-swipe': 'C5', 'chao-banner': 'C6', 'chao-swipe2': 'C7', 'alert-network': 'C8', 'alert-wrong': 'C9',
   'processed-1': 'D1', 'processed-2': 'D2', 'processed-3': 'D3', 'processed-oos': 'D4', 'processed-recount': 'D5', 'all-done': 'D6', 'alert-complete': 'D7',
@@ -450,6 +484,15 @@ const RAW: Preset[] = [
   P('pdp-three', 'Chao Tuoi 1 · 3 expiry dates', [...S2, ...scan('chao1'), hint]),
   P('pdp-three-loc2', 'Chao Tuoi 2 · 3 expiry dates', [...S3, ...scan('chao2'), hint]),
 
+  P('wk-skus', 'Weighable task · Avocado + Ginger', START_W),
+  P('wk-avocado-done', 'Weighable task · Avocado counted', [...START_W, ...filledW('avo1'), { type: 'confirm' }, todo]),
+  P('wk-avocado', 'Avocado · units + weight (kg)', [...START_W, ...scan('avo1')]),
+  P('wk-avocado-entered', 'Avocado · units and kg entered', [...START_W, ...filledW('avo1'), hint]),
+  P('wk-ginger', 'Ginger · weight only (kg)', [...START_W, ...scan('ginger1')]),
+  P('wk-ginger-entered', 'Ginger · kg entered', [...START_W, ...filledW('ginger1'), hint]),
+  P('wk-qty-avocado', 'Quantity sheet · units + weight', [...AVO_OPEN, { type: 'openQty', date: '18.12.2026' }]),
+  P('wk-qty-ginger', 'Quantity sheet · weight only', [...GINGER_OPEN, { type: 'openQty', date: '30.11.2026' }]),
+
   P('qty-empty', 'Quantity sheet · empty', [...SITA_OPEN, { type: 'openQty', date: '12.12.2027' }]),
   P('qty-entered', 'Quantity sheet · value typed', [...SITA_OPEN, { type: 'openQty', date: '12.12.2027' }, { type: 'qtyType', value: '6' }]),
   P('qty-new-empty', 'Quantity sheet · added expiry date, empty', [...SITA_OPEN, ...newBatch]),
@@ -481,11 +524,14 @@ export function codeFor(s: State): string {
   if (s.pdp) {
     const { sheet, batches, banner, loc } = s.pdp;
     if (sheet?.kind === 'calendar') return 'G1';
+    if (sheet?.kind === 'qty' && !sheet.isNew && loc === 'avo1') return 'F5';
+    if (sheet?.kind === 'qty' && !sheet.isNew && loc === 'ginger1') return 'F6';
     if (sheet?.kind === 'qty') return sheet.isNew ? (sheet.value ? 'F4' : 'F3') : sheet.value ? 'F2' : 'F1';
     if (banner) return 'E6';
     if (s.recount[LOC_BY_ID[loc].product]) return 'E5';
+    if (loc === 'avo1' || loc === 'ginger1') return batches.some(batchHas) ? (loc === 'avo1' ? 'E12' : 'E13') : loc === 'avo1' ? 'E10' : 'E11';
     if (batches.length > LOC_BY_ID[loc].dates.length) return 'E4';
-    if (batchTotal(batches) > 0) return 'E3';
+    if (batches.some(batchHas)) return 'E3';
     if (loc === 'burine') return 'E7';
     if (loc === 'chao1') return 'E8';
     if (loc === 'chao2') return 'E9';
@@ -499,6 +545,7 @@ export function codeFor(s: State): string {
     return done.length >= 3 ? 'D3' : done.length === 2 ? 'D2' : 'D1';
   }
   if (s.alert) return s.alert.text === ALERTS.network ? 'C8' : 'C9';
+  if (s.scope.includes('avocado') && !s.swipe) return done.length === 0 ? 'C10' : 'C11';
   if (s.swipe) return s.recount.chao ? 'C7' : 'C5';
   if (s.banner || Object.values(s.recount).some(Boolean)) return 'C6'; // recount: Stock Discrepancy banner on the list
   if (allDone(s)) return 'D6';

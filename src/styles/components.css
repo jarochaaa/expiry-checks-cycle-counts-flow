@@ -2180,3 +2180,43 @@ button.ticket {
     align-self: flex-start;
   }
 }
+
+/* ---------- Weighable products: units + kg ---------- */
+.qsheet__fields {
+  width: 100%;
+  display: flex;
+  gap: 16px;
+}
+.qsheet__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 0;
+  border-bottom: 2px solid var(--pl-border-high);
+  font: 600 14px/1.5 var(--font-pelican);
+}
+.qsheet__field.is-on {
+  border-bottom-color: var(--pl-text);
+}
+.qsheet__input--sm {
+  height: 48px;
+  font-size: 26px;
+}
+.qsheet__kg {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+.qsheet__kg .qsheet__input {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+}
+.qsheet__kg b {
+  font: 600 16px/1.5 var(--font-pelican);
+}

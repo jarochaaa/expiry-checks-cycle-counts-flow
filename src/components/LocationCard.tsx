@@ -1,4 +1,4 @@
-import { LOC_BY_ID, PRODUCTS, pad2 } from '../data';
+import { LOC_BY_ID, PRODUCTS, batchHas, fmtKg, pad2 } from '../data';
 import type { LocId } from '../data';
 import type { LocState, Pill } from '../state';
 import { icons } from './icons';
@@ -24,7 +24,7 @@ export function LocationCard({
   const loc = LOC_BY_ID[id];
   const p = PRODUCTS[loc.product];
   const t = p.thumb;
-  const batches = done ? done.batches.filter((b) => b.qty > 0) : [];
+  const batches = done ? done.batches.filter(batchHas) : [];
   return (
     <article className={cx('card', loc.multi ? 'card--multi' : 'card--single', done && 'card--done')}>
      <div className="card__top">
@@ -48,7 +48,7 @@ export function LocationCard({
       {done ? (
         <div className="card__count">
           <img src={icons.allInbox} alt="" />
-          {pad2(done.count)}
+          {p.kind === 'weight' ? <bdi>{fmtKg(done.weight)} kg</bdi> : pad2(done.count)}
         </div>
       ) : (
         <button type="button" className="card__scanbtn" aria-label={`Scan ${p.name} at ${loc.code}`} onClick={onScan}>
@@ -66,7 +66,7 @@ export function LocationCard({
         <ul className="card__batches" aria-label="Expiry dates">
           {batches.map((b) => (
             <li key={b.date} className="ptag ptag--batch">
-              {b.date} · {b.qty}
+              {b.date} · {p.kind === 'weight' ? `${fmtKg(b.weight)} kg` : p.kind === 'weighable' ? `${b.qty} · ${fmtKg(b.weight)} kg` : b.qty}
             </li>
           ))}
         </ul>
