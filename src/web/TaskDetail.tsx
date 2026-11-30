@@ -512,7 +512,7 @@ export function RecountModal({ task: t0, res: r0, reference, onClose, onRequest 
                       </span>
                     ))}
                   </span>
-                  <span className={`rc__disc ${r.disc < 0 ? 'am-neg' : r.disc > 0 ? 'am-pos' : ''}`}>{r.disc === 0 ? 0 : sign(r.disc)}</span>
+                  <span className="rc__disc">{r.disc === 0 ? 0 : sign(r.disc)}</span>
                 </div>
                 {open === r.p && (
                   <div className="rc__detail">
@@ -533,7 +533,7 @@ export function RecountModal({ task: t0, res: r0, reference, onClose, onRequest 
                           </span>
                           <span>{l.stock}</span>
                           <span>{l.counted}</span>
-                          <span className={d < 0 ? 'am-neg' : d > 0 ? 'am-pos' : undefined}>{d === 0 ? 0 : sign(d)}</span>
+                          <span>{d === 0 ? 0 : sign(d)}</span>
                         </div>
                       );
                     })}
