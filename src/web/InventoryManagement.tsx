@@ -54,7 +54,7 @@ export type { TaskResult };
 
 /** Jump requested from the left navigator: which view of the website to show. */
 export interface WebCommand {
-  id: 'IM1' | 'IM2' | 'IM3' | 'IM4' | 'IM5' | 'IM6' | 'IM7' | 'IM8' | 'IM9' | 'IM10' | 'IM11' | 'IM12';
+  id: 'IM1' | 'IM2' | 'IM3' | 'IM4' | 'IM5' | 'IM6' | 'IM7' | 'IM8' | 'IM9' | 'IM10' | 'IM11' | 'IM12' | 'IM13';
   n: number;
 }
 
@@ -68,11 +68,12 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
   const [popupCode, setPopupCode] = useState('IM3');
   const [reviewing, setReviewing] = useState<string | null>(null); // task whose "Manual Adjust Batch" is open
   const [recounting, setRecounting] = useState<string | null>(null); // task whose "Recount List" is open
+  const [recountRef, setRecountRef] = useState(false); // IM13: the same list with every product, for reference
   const [note, setNote] = useState<string | null>(null);
   const [adjusted, setAdjusted] = useState<Record<string, boolean>>({});
 
   // View codes: every state of the website has one (IM1…IM9), shown in the title and used by the navigator
-  const code = creating ? popupCode : reviewing ? 'IM10' : recounting ? 'IM12' : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
+  const code = creating ? popupCode : reviewing ? 'IM10' : recounting ? (recountRef ? 'IM13' : 'IM12') : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
   useEffect(() => {
     onCode(code);
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -81,15 +82,16 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
     if (!command) return;
     const c = command.id;
     setSent(null);
-    if (c === 'IM1' || c === 'IM2' || c === 'IM7' || c === 'IM8' || c === 'IM9' || c === 'IM10' || c === 'IM11' || c === 'IM12') {
+    if (c === 'IM1' || c === 'IM2' || c === 'IM7' || c === 'IM8' || c === 'IM9' || c === 'IM10' || c === 'IM11' || c === 'IM12' || c === 'IM13') {
+      setRecountRef(c === 'IM13');
       setCreating(false);
       setReviewing(null);
       setRecounting(null);
       setTab(c === 'IM1' ? 'regular' : c === 'IM2' ? 'wall' : 'expiry');
       const first = created[0]?.id ?? null;
-      setOpenTask(c === 'IM8' || c === 'IM9' || c === 'IM10' || c === 'IM11' || c === 'IM12' ? first : null);
+      setOpenTask(c === 'IM8' || c === 'IM9' || c === 'IM10' || c === 'IM11' || c === 'IM12' || c === 'IM13' ? first : null);
       if (c === 'IM10' && first) setReviewing(first);
-      if (c === 'IM12' && first) setRecounting(first);
+      if ((c === 'IM12' || c === 'IM13') && first) setRecounting(first);
       if (first) setAdjusted((a) => ({ ...a, [first]: c === 'IM11' }));
     } else {
       setInitial(c === 'IM3' ? undefined : c === 'IM4' ? { step: 1, pick: true } : c === 'IM5' ? { step: 2 } : { step: 2, batches: 3, expand: true });
@@ -295,6 +297,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
           key={'rc' + recounting}
           task={created.find((t) => t.id === recounting)!}
           res={results[recounting]}
+          reference={recountRef}
           onClose={() => setRecounting(null)}
           onRequest={(n) => {
             setRecounting(null);

@@ -76,6 +76,8 @@ const I = {
   items: <Svg size={14}><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" /></Svg>,
   disc: <Svg size={14}><path d="M4 6h10M4 12h10M4 18h6M17 14l3 3 3-5" /></Svg>,
   bulb: <Svg size={34} sw={2}><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /></Svg>,
+  tick: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7" /></svg>,
+  minus2: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" aria-hidden><path d="M5 12h14" /></svg>,
   close: <Svg size={18} sw={2.6}><path d="M6 6l12 12M18 6L6 18" /></Svg>,
   minus: <Svg size={18} sw={2.6}><circle cx="12" cy="12" r="9.5" /><path d="M8 12h8" /></Svg>,
   plus: <Svg size={18} sw={2.6}><circle cx="12" cy="12" r="9.5" /><path d="M8 12h8M12 8v8" /></Svg>,
@@ -381,88 +383,171 @@ export function AdjustModal({ task, res, onClose, onAdjust }: { task: CreatedTas
   );
 }
 
-/** "Recount list": the products that still show a discrepancy, grouped by location, to send back for a recount. */
-export function RecountModal({ task, res, onClose, onRequest }: { task: CreatedTask; res: TaskResult; onClose: () => void; onRequest: (n: number) => void }) {
+/** "Ask for Re-Count" (Recount List): products that still show a discrepancy; pick which ones go back for a recount. */
+/** Reference data: every product of the prototype with a discrepancy, so the list can be seen long (and one new expiry date). */
+function referenceData(): { task: CreatedTask; res: TaskResult } {
+  const all = Object.keys(PRODUCTS) as ProductId[];
+  const deltas = [-4, 3, 6, -2, 5, -1, 2];
+  let k = 0;
+  const counted: TaskResult['counted'] = {};
+  for (const p of all)
+    for (const g of LOC_GROUPS(p)) {
+      counted[g.id] = Object.fromEntries(g.rows.map((r) => [r.date, Math.max(0, r.stock + deltas[k++ % deltas.length])]));
+    }
+  const burine = LOC_GROUPS('burine')[0];
+  if (burine) counted[burine.id]!['01/09/2027'] = 3; // a batch the system did not know
+  const products: TaskResult['products'] = {};
+  for (const p of all) products[p] = { first: LOC_GROUPS(p).reduce((n, g) => n + Object.values(counted[g.id] ?? {}).reduce((a, b) => a + b, 0), 0), recount: null };
+  return { task: { id: '67893', date: '', skus: all.length, products: all }, res: { at: '', counted, products } };
+}
+
+export function RecountModal({ task: t0, res: r0, reference, onClose, onRequest }: { task: CreatedTask; res: TaskResult; reference?: boolean; onClose: () => void; onRequest: (n: number) => void }) {
+  const { task, res } = reference ? referenceData() : { task: t0, res: r0 };
   const prods = discrepantProducts(task, res);
   const tot = taskTotals(task, res, false);
   const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
+  const rows = prods.map((p) => {
+    const lines = productLines(p, res);
+    return { p, lines, disc: lines.reduce((n, l) => n + (l.counted - l.stock), 0), locs: lines.filter((l) => l.firstOfLoc).map((l) => ({ id: l.locId, code: l.loc, added: lines.some((x) => x.locId === l.locId && x.added && x.counted > 0) })) };
+  });
+  const [filterOpen, setFilterOpen] = useState(true);
+  const [below, setBelow] = useState('');
+  const [more, setMore] = useState('');
+  const [applied, setApplied] = useState<{ below: number | null; more: number | null }>({ below: null, more: null });
+  const [desc, setDesc] = useState(true);
+  const [sel, setSel] = useState<Set<ProductId>>(() => new Set(prods));
+  const [open, setOpen] = useState<ProductId | null>(null);
+  const num = (v: string) => (v.trim() === '' || isNaN(Number(v)) ? null : Number(v));
+  const shown = rows
+    .filter((r) => (applied.below == null || Math.abs(r.disc) < applied.below) && (applied.more == null || Math.abs(r.disc) > applied.more))
+    .sort((a, b) => (desc ? Math.abs(b.disc) - Math.abs(a.disc) : Math.abs(a.disc) - Math.abs(b.disc)));
+  const allOn = shown.length > 0 && shown.every((r) => sel.has(r.p));
+  const someOn = !allOn && shown.some((r) => sel.has(r.p));
+  const toggle = (p: ProductId) => setSel((x) => { const n = new Set(x); n.has(p) ? n.delete(p) : n.add(p); return n; });
+  const clear = () => { setBelow(''); setMore(''); setApplied({ below: null, more: null }); };
   return (
     <div className="im-modal-wrap" onClick={onClose}>
-      <div className="am" role="dialog" aria-label="Recount List" onClick={(e) => e.stopPropagation()}>
+      <div className="am am--rc" role="dialog" aria-label="Ask for Re-Count" onClick={(e) => e.stopPropagation()}>
         <header className="am__head">
-          <h2>Recount List</h2>
-          <button type="button" className="am__close" aria-label="Close" onClick={onClose}>
-            {I.close}
+          <h2>Ask for Re-Count</h2>
+          <button type="button" className="rc__arrow" aria-label="Close" onClick={onClose}>
+            <Svg size={26} sw={2}><circle cx="12" cy="12" r="10" /><path d="M8 12h8M13 8l4 4-4 4" /></Svg>
           </button>
         </header>
-        <div className="am__body">
-          <div className="am__top">
-            <h3>Products to recount</h3>
-            <div className="tdv__kpis">
-              <div className="tdv-kpi">
-                <span>{I.sku}Total SKUs</span>
-                <b>{tot.skus}</b>
-              </div>
-              <div className="tdv-kpi">
-                <span>{I.disc}To recount</span>
-                <b>{prods.length}</b>
-              </div>
-            </div>
-          </div>
-          <div className="am__table">
-            <div className="am__row am__row--head am__row--recount">
-              <span>PRODUCT &amp; SKU</span>
-              <span>LOCATIONS</span>
+        <div className="am__body rc__body">
+          <section className="rc__filter">
+            <button type="button" className="rc__ftitle" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
               <span>
-                EXPIRY DATES<em>(PER LOCATION)</em>
+                <Svg size={16}><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z" /></Svg>
+                Filter
               </span>
-              <span>
-                STOCK ON HAND<em>(PER EXPIRY DATE)</em>
-              </span>
-              <span>
-                UNITS COUNTED<em>(PER LOCATION)</em>
-              </span>
-              <span>
-                DISCREPANT UNITS<em>(PER LOCATION)</em>
-              </span>
-            </div>
-            {prods.map((p) => (
-              <div key={p} className="am__block">
-                <div className="am__lines">
-                  {productLines(p, res).map((l, i) => {
-                    const d = l.counted - l.stock;
-                    return (
-                      <div key={l.key} className={`am__row am__row--recount${l.lastOfLoc ? ' am__row--lastloc' : ''}`}>
-                        <span className="am__sku">
-                          {i === 0 && (
-                            <>
-                              <img src={PRODUCTS[p].image} alt="" />
-                              <span>
-                                <b>{PRODUCTS[p].name}</b>
-                                <small>SKU: {PRODUCTS[p].sku}</small>
-                              </span>
-                            </>
-                          )}
-                        </span>
-                        <span className="am__loc">{l.firstOfLoc ? l.loc : ''}</span>
-                        <span className="am__date">
-                          {ymd(l.date)}
-                          {l.added && <i className="am__new">New expiry date</i>}
-                        </span>
-                        <span>{l.stock}</span>
-                        <span>{l.counted}</span>
-                        <span className={d < 0 ? 'am-neg' : d > 0 ? 'am-pos' : undefined}>{d === 0 ? 0 : sign(d)}</span>
-                      </div>
-                    );
-                  })}
+              <span className={filterOpen ? undefined : 'rc__flip'}>{I.up}</span>
+            </button>
+            {filterOpen && (
+              <>
+                <div className="rc__results">
+                  <b>Results</b>
+                  <span>
+                    {shown.length} SKUs shown · {tot.skus} in the task
+                  </span>
+                  <button type="button" aria-label="Clear filters" onClick={clear}>
+                    <Svg size={14}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Svg>
+                  </button>
                 </div>
+                <div className="rc__inputs">
+                  <label>
+                    <b>Below than</b>
+                    <input inputMode="numeric" placeholder="- Units" value={below} onChange={(e) => setBelow(e.target.value.replace(/[^0-9]/g, ''))} />
+                  </label>
+                  <label>
+                    <b>More than</b>
+                    <input inputMode="numeric" placeholder="- Units" value={more} onChange={(e) => setMore(e.target.value.replace(/[^0-9]/g, ''))} />
+                  </label>
+                </div>
+                <div className="rc__btns">
+                  <button type="button" className="rc__ghost" onClick={clear}>
+                    <Svg size={14}><path d="M10 7l-5 5 5 5M5 12h14" /></Svg>
+                    Clear All
+                  </button>
+                  <button type="button" className="rc__apply" onClick={() => setApplied({ below: num(below), more: num(more) })}>
+                    Apply Filters
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+
+          <div className="rc__table">
+            <div className="rc__row rc__row--head">
+              <button type="button" role="checkbox" aria-checked={allOn} aria-label="Select all" className={`rc__check${allOn ? ' is-on' : someOn ? ' is-mix' : ''}`} onClick={() => setSel((x) => { const n = new Set(x); shown.forEach((r) => (allOn ? n.delete(r.p) : n.add(r.p))); return n; })}>
+                {allOn ? I.tick : someOn ? I.minus2 : <i />}
+              </button>
+              <span className="rc__sel">{sel.size} SELECTED</span>
+              <span>LOCATION</span>
+              <button type="button" className="rc__sort" onClick={() => setDesc(!desc)} aria-label="Sort by discrepancies">
+                DISCREPANCIES
+                <Svg size={14}><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4" /></Svg>
+              </button>
+            </div>
+            {shown.length === 0 && <p className="rc__empty">No products match these filters.</p>}
+            {shown.map((r) => (
+              <div key={r.p} className="rc__item">
+                <div className="rc__row">
+                  <button type="button" role="checkbox" aria-checked={sel.has(r.p)} aria-label={`Select ${PRODUCTS[r.p].name}`} className={`rc__check${sel.has(r.p) ? ' is-on' : ''}`} onClick={() => toggle(r.p)}>
+                    {sel.has(r.p) ? I.tick : <i />}
+                  </button>
+                  <button type="button" className="rc__prod" aria-expanded={open === r.p} onClick={() => setOpen(open === r.p ? null : r.p)}>
+                    <img src={PRODUCTS[r.p].image} alt="" />
+                    <span>
+                      <b>{PRODUCTS[r.p].name}</b>
+                      <small>
+                        <b>Category:</b> Food/Drink | SKU: {PRODUCTS[r.p].sku}
+                      </small>
+                    </span>
+                  </button>
+                  <span className="rc__locs">
+                    {r.locs.map((l) => (
+                      <span key={l.id} className="rc__locwrap">
+                        <i className={`rc__chip${l.added ? ' is-new' : ''}`}>{l.code}</i>
+                        {l.added && <em className="rc__tag">New expiry date</em>}
+                      </span>
+                    ))}
+                  </span>
+                  <span className={`rc__disc ${r.disc < 0 ? 'am-neg' : r.disc > 0 ? 'am-pos' : ''}`}>{r.disc === 0 ? 0 : sign(r.disc)}</span>
+                </div>
+                {open === r.p && (
+                  <div className="rc__detail">
+                    <div className="rc__drow rc__drow--head">
+                      <span>LOCATION</span>
+                      <span>EXPIRY DATE</span>
+                      <span>STOCK ON HAND</span>
+                      <span>UNITS COUNTED</span>
+                      <span>DISCREPANT UNITS</span>
+                    </div>
+                    {r.lines.map((l) => {
+                      const d = l.counted - l.stock;
+                      return (
+                        <div key={l.key} className="rc__drow">
+                          <span className="am__loc">{l.firstOfLoc ? l.loc : ''}</span>
+                          <span>
+                            {ymd(l.date)}
+                            {l.added && <i className="am__new">New expiry date</i>}
+                          </span>
+                          <span>{l.stock}</span>
+                          <span>{l.counted}</span>
+                          <span className={d < 0 ? 'am-neg' : d > 0 ? 'am-pos' : undefined}>{d === 0 ? 0 : sign(d)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
         <div className="am__foot">
-          <button type="button" className="am__go" onClick={() => onRequest(prods.length)}>
-            Request recount
+          <button type="button" className="am__go" disabled={sel.size === 0} onClick={() => onRequest(sel.size)}>
+            Request recount{sel.size > 0 ? ` (${sel.size})` : ''}
           </button>
         </div>
       </div>

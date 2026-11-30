@@ -71,6 +71,7 @@ const WEB_VIEWS: { id: WebCommand['id']; group: string; label: string }[] = [
   { id: 'IM10', group: 'Expiry Checks tasks', label: 'Manual Adjust Batch (pencil · pop up)' },
   { id: 'IM11', group: 'Expiry Checks tasks', label: 'Task after the manual adjustment' },
   { id: 'IM12', group: 'Expiry Checks tasks', label: 'Recount List (black circle · pop up)' },
+  { id: 'IM13', group: 'Expiry Checks tasks', label: 'Recount List · more products (reference)' },
 ];
 /** Inventory Management use cases: a titled (blue) row, then the views it goes through. */
 const WEB_CASES: { title: string; hint: string; ids: WebCommand['id'][] }[] = [
@@ -78,7 +79,7 @@ const WEB_CASES: { title: string; hint: string; ids: WebCommand['id'][] }[] = [
   { title: 'USE CASE 2 · Create Count Tasks', hint: 'Type → strategy → batches → Create', ids: ['IM3', 'IM4', 'IM5', 'IM6'] },
   { title: 'USE CASE 3 · Follow a task from Pelican', hint: 'Sent, waiting, completed', ids: ['IM7', 'IM8', 'IM9'] },
   { title: 'USE CASE 4 · Adjust discrepancies', hint: 'Pencil → Manual Adjust Batch → Adjust', ids: ['IM9', 'IM10', 'IM11'] },
-  { title: 'USE CASE 5 · Recount list', hint: 'Black circle → Request recount', ids: ['IM9', 'IM12'] },
+  { title: 'USE CASE 5 · Recount list', hint: 'Black circle → Request recount', ids: ['IM9', 'IM12', 'IM13'] },
 ];
 /** Edge cases: each one starts with a titled row, followed by the states it goes through (preset ids from state.ts). */
 const USE_CASES: { title: string; hint: string; steps: string[] }[] = [
@@ -118,7 +119,7 @@ export default function App() {
       const p2 = (n: number) => String(n).padStart(2, '0');
       setCreated([{ ...SAMPLE_TASK, date: `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} – ${p2(d.getHours())}:${p2(d.getMinutes())}` }]);
     }
-    if (['IM9', 'IM10', 'IM11', 'IM12'].includes(id)) {
+    if (['IM9', 'IM10', 'IM11', 'IM12', 'IM13'].includes(id)) {
       // these views need Pelican's counts: if the task has none yet, fake a finished run with one discrepancy
       const tk = created[0] ?? { ...SAMPLE_TASK, date: '' };
       const d = new Date();

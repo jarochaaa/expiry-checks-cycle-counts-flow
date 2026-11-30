@@ -1167,3 +1167,75 @@ input:checked + .ct__box svg {
 .am__new { padding: 2px 8px; border-radius: 100px; background: #e4ccff; color: #3b1a6b; font: 600 10px/1.4 'Open Sans', sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: 0.02em; }
 .am__row--recount { grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr; }
 .tdv__icon:disabled { opacity: 0.3; cursor: default; }
+
+/* ---------- Ask for Re-Count (Recount List) ---------- */
+.am--rc { width: 700px; height: min(836px, 100%); }
+.rc__arrow { display: flex; color: #fff; cursor: pointer; }
+.rc__body { padding: 20px 20px 96px; gap: 14px; background: #fff; }
+.rc__filter { padding: 14px 16px 16px; border-radius: 16px; background: #f1f1f1; display: flex; flex-direction: column; gap: 12px; }
+.rc__ftitle { display: flex; align-items: center; justify-content: space-between; font: 600 13px/1.2 'Open Sans', sans-serif; cursor: pointer; }
+.rc__ftitle > span:first-child { display: flex; align-items: center; gap: 8px; }
+.rc__flip { display: flex; transform: rotate(180deg); }
+.rc__results { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; background: #e3e3e3; font-size: 11px; }
+.rc__results b { font-weight: 700; }
+.rc__results button { display: flex; color: #e1262d; cursor: pointer; }
+.rc__inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rc__inputs label { display: flex; flex-direction: column; gap: 6px; }
+.rc__inputs b { font: 700 11px/1.2 'Open Sans', sans-serif; }
+.rc__inputs input { height: 40px; padding: 0 14px; border: 1px solid #d6d6d6; border-radius: 10px; background: #fff; font: 400 12px/1 'Open Sans', sans-serif; outline: 0; }
+.rc__inputs input:focus { border-color: #000; }
+.rc__btns { display: flex; justify-content: flex-end; gap: 10px; }
+.rc__btns button { height: 34px; padding: 0 16px; display: flex; align-items: center; gap: 6px; border-radius: 100px; font: 700 12px/1 'Open Sans', sans-serif; cursor: pointer; }
+.rc__ghost { border: 1px solid #000; background: #fff; color: #000; }
+.rc__apply { background: #000; color: #fff; }
+.rc__table { display: flex; flex-direction: column; }
+.rc__row { display: grid; grid-template-columns: 24px 1fr 150px 96px; align-items: center; column-gap: 12px; padding: 10px 12px; min-height: 56px; border-bottom: 1px solid #ececec; font-size: 11px; }
+.rc__row--head { min-height: 40px; background: #f1f1f1; border-radius: 10px; border-bottom: 0; font-weight: 600; text-transform: uppercase; }
+.rc__sel { font-size: 10px; }
+.rc__sort { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font: 600 11px/1 'Open Sans', sans-serif; text-transform: uppercase; cursor: pointer; }
+.rc__check { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 4px; background: #fff; cursor: pointer; }
+.rc__check.is-on { background: #000; }
+.rc__check i { display: none; }
+.rc__prod { display: flex; align-items: center; gap: 12px; text-align: start; cursor: pointer; }
+.rc__prod img { width: 28px; height: 40px; object-fit: contain; }
+.rc__prod b { display: block; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.rc__prod small { display: block; font-size: 10px; line-height: 1.4; }
+.rc__prod small b { display: inline; font-weight: 700; }
+.rc__locs { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rc__locwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rc__chip { padding: 3px 12px; border: 1px solid #d6d6d6; border-radius: 100px; background: #fff; font-style: normal; font-size: 11px; }
+.rc__chip.is-new { border-color: #f9a124; background: #fff3dc; }
+.rc__tag { padding: 2px 8px; border-radius: 6px; background: #fff1cf; color: #6a4a00; font: 600 10px/1.3 'Open Sans', sans-serif; font-style: normal; }
+.rc__disc { text-align: end; font: 700 14px/1 'Open Sans', sans-serif; }
+.rc__empty { padding: 28px 0; text-align: center; font-size: 12px; color: #666; }
+.rc__detail { margin: 0 0 8px 36px; padding: 8px 12px; border-radius: 10px; background: #f7f7f7; }
+.rc__drow { display: grid; grid-template-columns: 1.1fr 1.1fr 0.9fr 0.9fr 1fr; column-gap: 8px; align-items: center; min-height: 34px; font-size: 11px; }
+.rc__drow--head { font-size: 9px; font-weight: 600; color: #555; }
+.rc__drow > span:nth-child(2) { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.am__go:disabled { opacity: 0.4; cursor: default; }
+/* Clean corners: black behind the header (no white fringe) and a hard clip on the rounded edge */
+.am--rc { background: #000; clip-path: inset(0 round 28px); isolation: isolate; }
+.am--rc .am__head { border-radius: 28px 28px 0 0; }
+.am--rc .rc__body { border-radius: 24px 24px 0 0; }
+
+/* ---------- Ask for Re-Count: table as in Figma (enclosed, bordered, rounded, roomier) ---------- */
+.rc__body { padding: 20px 22px 96px; gap: 16px; }
+.rc__table { border: 1px solid #e4e4e8; border-radius: 16px; overflow: hidden; background: #fff; }
+.rc__row { grid-template-columns: 26px 1fr 128px 100px; column-gap: 16px; padding: 14px 18px; min-height: 64px; border-bottom: 1px solid #ececf0; }
+.rc__row--head { min-height: 48px; padding: 0 18px; border-radius: 0; background: #f3f3f5; border-bottom: 1px solid #e4e4e8; }
+.rc__item:last-child .rc__row { border-bottom: 0; }
+.rc__check { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #c9c9cf; }
+.rc__check.is-on, .rc__check.is-mix { border-color: #000; background: #000; }
+.rc__prod { gap: 16px; }
+.rc__prod img { width: 34px; height: 44px; }
+.rc__prod b { font-size: 12px; }
+.rc__prod small { margin-top: 3px; font-size: 11px; }
+.rc__locs { gap: 8px; }
+.rc__locwrap { gap: 6px; }
+.rc__chip { min-width: 88px; text-align: center; padding: 5px 14px; border: 0; border-radius: 8px; background: #f0f1f4; color: #222; font-size: 11.5px; }
+.rc__chip.is-new { background: #fff3d6; color: #8a5a14; }
+.rc__tag { min-width: 88px; text-align: center; padding: 5px 10px; border-radius: 8px; background: #fff3d6; color: #8a5a14; font: 600 11px/1.3 'Open Sans', sans-serif; }
+.rc__disc { text-align: center; font: 700 16px/1 'Open Sans', sans-serif; }
+.rc__row--head .rc__sort { justify-content: flex-end; }
+.rc__detail { margin: 0; padding: 10px 18px 14px 62px; border-radius: 0; background: #fafafb; border-bottom: 1px solid #ececf0; }
+.rc__inputs input { height: 44px; border-radius: 12px; }
