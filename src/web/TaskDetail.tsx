@@ -508,8 +508,7 @@ export function RecountModal({ task: t0, res: r0, reference, onClose, onRequest 
                   <span className="rc__locs">
                     {r.locs.map((l) => (
                       <span key={l.id} className="rc__locwrap">
-                        <i className={`rc__chip${l.added ? ' is-new' : ''}`}>{l.code}</i>
-                        {l.added && <em className="rc__tag">New expiry date</em>}
+                        <i className="rc__chip">{l.code}</i>
                       </span>
                     ))}
                   </span>
@@ -531,7 +530,6 @@ export function RecountModal({ task: t0, res: r0, reference, onClose, onRequest 
                           <span className="am__loc">{l.firstOfLoc ? l.loc : ''}</span>
                           <span>
                             {ymd(l.date)}
-                            {l.added && <i className="am__new">New expiry date</i>}
                           </span>
                           <span>{l.stock}</span>
                           <span>{l.counted}</span>
