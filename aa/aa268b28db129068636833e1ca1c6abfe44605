@@ -1,0 +1,14 @@
+src/web/TaskDetail.tsx
+  h_f907bdff3235dc 515,536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "aaaa268b28db129068636833e1ca1c6abfe44605",
+  "prompts": {},
+  "humans": {
+    "h_f907bdff3235dc": {
+      "author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
