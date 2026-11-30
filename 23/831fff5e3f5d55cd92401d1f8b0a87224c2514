@@ -1,0 +1,16 @@
+assets/index-BPicdUMT.js
+  h_f907bdff3235dc 19
+index.html
+  h_f907bdff3235dc 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "23831fff5e3f5d55cd92401d1f8b0a87224c2514",
+  "prompts": {},
+  "humans": {
+    "h_f907bdff3235dc": {
+      "author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
