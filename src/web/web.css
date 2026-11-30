@@ -1239,3 +1239,5 @@ input:checked + .ct__box svg {
 .rc__row--head .rc__sort { justify-content: flex-end; }
 .rc__detail { margin: 0; padding: 10px 18px 14px 62px; border-radius: 0; background: #fafafb; border-bottom: 1px solid #ececf0; }
 .rc__inputs input { height: 44px; border-radius: 12px; }
+/* Let the body scroll: sections keep their height instead of shrinking into the box */
+.rc__body > * { flex: none; }
