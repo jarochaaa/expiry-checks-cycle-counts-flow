@@ -1,0 +1,21 @@
+package-lock.json
+  s_8c158e5be5b49f::t_6b25314bcacd8f 1213-1214
+src/App.tsx
+  s_8c158e5be5b49f::t_bae8c05dc3d163 195-196,219-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "391aa7abd15d2239e6f80eef943eee2da47f7c9d",
+  "prompts": {},
+  "sessions": {
+    "s_8c158e5be5b49f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57b76f93-2131-419f-8b79-ce132b421a5a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
