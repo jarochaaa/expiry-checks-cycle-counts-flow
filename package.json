@@ -10,7 +10,7 @@
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
-    "proto-shell": "github:jarochaaa/proto-shell",
+    "proto-shell": "git+https://github.com/jarochaaa/proto-shell.git#semver:^0.3.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
