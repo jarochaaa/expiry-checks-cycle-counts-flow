@@ -192,7 +192,8 @@ export default function App() {
       {
         id: 'web',
         title: 'Inventory Management - Creation & Adjustment Flow',
-        tags: ['Web', 'Back-office', 'Desktop', 'User: Store Manager, Inventory Controllers'],
+        personas: ['Store Manager', 'Inventory Controllers'],
+        tags: ['Web', 'Back-office', 'Desktop'],
         viewTag: (
           <>
             View <b>{webCode}</b>
@@ -215,7 +216,8 @@ export default function App() {
         id: 'app',
         kind: 'app',
         title: 'Pelican',
-        tags: ['Mobile app', 'User: Pickers', 'Cycle Counts'],
+        personas: ['Pickers'],
+        tags: ['Mobile app', 'Cycle Counts'],
         viewTag: (
           <>
             View <b>{code ?? '·'}</b>
