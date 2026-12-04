@@ -1,0 +1,18 @@
+assets/index-Cd9BKknF.css
+  h_f907bdff3235dc 1
+assets/index-CgVnszVD.js
+  h_f907bdff3235dc 1,3,6,8-9,25-47,56-57
+index.html
+  h_f907bdff3235dc 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "668503280c7a2ff7d0a10584d26d1526fb0e634f",
+  "prompts": {},
+  "humans": {
+    "h_f907bdff3235dc": {
+      "author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
