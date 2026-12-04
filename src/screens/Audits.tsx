@@ -5,6 +5,7 @@ import type { Action, AuditsTab } from '../state';
 import { icons } from '../components/icons';
 import { cx } from '../components/ui';
 import { useI18n } from '../i18n';
+import { RemovalList } from '../removal/pelican';
 
 function TicketCard({ t, onOpen, showTag, showProducts }: { t: Ticket; onOpen?: () => void; showTag?: boolean; showProducts?: boolean }) {
   const { t: tr } = useI18n();
@@ -29,7 +30,7 @@ function TicketCard({ t, onOpen, showTag, showProducts }: { t: Ticket; onOpen?: 
   );
 }
 
-export function Audits({ tab, created, dispatch }: { tab: AuditsTab; created: { id: string; date: string; products: ProductId[] }[]; dispatch: Dispatch<Action> }) {
+export function Audits({ tab, created, dispatch, onOpenRemoval }: { onOpenRemoval: (id: string) => void; tab: AuditsTab; created: { id: string; date: string; products: ProductId[] }[]; dispatch: Dispatch<Action> }) {
   const { t } = useI18n();
   const count = tab === 'count';
   const base = count ? COUNT_TICKETS : REMOVAL_TICKETS;
@@ -71,6 +72,9 @@ export function Audits({ tab, created, dispatch }: { tab: AuditsTab; created: { 
         )}
 
         <div className="audits__scroll">
+          {!count && <RemovalList onOpen={onOpenRemoval} />}
+          {count && (
+            <>
           <p className="audits__section">{t('inProgress')}</p>
           {data.inProgress.map((t) => (
             <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products ?? WEIGHABLE_SCOPE[t.id] }) : undefined} />
@@ -79,6 +83,8 @@ export function Audits({ tab, created, dispatch }: { tab: AuditsTab; created: { 
           {data.todo.map((t) => (
             <TicketCard key={t.id} t={t} showTag={count} showProducts={!count} onOpen={count && t.tag === 'Expiry Checks' ? () => dispatch({ type: 'openTicket', id: t.id, scope: created.find((c) => c.id === t.id)?.products ?? WEIGHABLE_SCOPE[t.id] }) : undefined} />
           ))}
+            </>
+          )}
         </div>
 
         <nav className="bottom-nav" aria-hidden>

@@ -1049,9 +1049,9 @@ input:checked + .ct__box svg {
 /* ---------- Table tabs (Regular / Wall to Wall) ---------- */
 .im__tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: stretch;
-  width: 560px;
+  width: 720px;
   height: 40px;
   padding: 0;
   border: 2px solid #dfdfdf;

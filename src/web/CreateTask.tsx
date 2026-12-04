@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LOCS, PRODUCTS } from '../data';
 import type { ProductId } from '../data';
+import { SAMPLE, isExpired, removalStore } from '../removal/store';
+import type { RSku } from '../removal/store';
 
 type Tab = 'counting' | 'removal';
 type Pick = 'random' | 'hybrid' | 'manual' | 'expiry' | 'wall';
@@ -116,42 +118,54 @@ export interface CreatedTask {
 
 export interface CreateInitial {
   step: 1 | 2;
+  tab?: 'counting' | 'removal';
   /** Expiry Checks tile + granularity already chosen (step 1) */
   pick?: boolean;
   batches?: number;
   expand?: boolean;
 }
 
-export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: () => void; onCreate: (tasks: CreatedTask[]) => void; initial?: CreateInitial; onView?: (code: string) => void }) {
+export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { onRemoval?: (n: number) => void; onClose: () => void; onCreate: (tasks: CreatedTask[]) => void; initial?: CreateInitial; onView?: (code: string) => void }) {
   const [step, setStep] = useState<1 | 2>(initial?.step ?? 1);
-  const [tab, setTab] = useState<Tab>('counting');
+  const [tab, setTab] = useState<Tab>(initial?.tab ?? 'counting');
   const [pick, setPick] = useState<Pick | null>(initial?.step === 2 || initial?.pick ? 'expiry' : null);
   const [gran, setGran] = useState<Gran | null>(initial?.step === 2 || initial?.pick ? 'expiry' : null);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
-  const [removal, setRemoval] = useState(false);
+  const [removal, setRemoval] = useState(initial?.tab === 'removal');
 
   // step 2
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [range, setRange] = useState<'week' | '15' | '30' | 'custom'>('30');
   const [start, setStart] = useState('1/7/2026');
   const [end, setEnd] = useState('1/8/2026');
-  const [totalSkus, setTotalSkus] = useState(3);
+  const [totalSkus, setTotalSkus] = useState(initial?.tab === 'removal' ? 5 : 3);
   const [batchCount, setBatchCount] = useState(initial?.batches ?? 1);
   const [checked, setChecked] = useState<Record<number, boolean>>({ 0: true, 1: true, 2: true });
   const [expanded, setExpanded] = useState<number | null>(initial?.expand ? 0 : null);
 
+  const isR = tab === 'removal';
+  const maxSkus = isR ? SAMPLE.length : 3;
   const products = ORDER.slice(0, totalSkus);
+  const rSkus = SAMPLE.slice(0, Math.min(totalSkus, SAMPLE.length));
   const batches = useMemo(() => {
     const n = Math.min(batchCount, products.length);
     const out: ProductId[][] = Array.from({ length: n }, () => []);
     products.forEach((p, i) => out[Math.min(n - 1, Math.floor((i * n) / products.length))].push(p));
     return out;
   }, [products, batchCount]);
+  const rBatches = useMemo(() => {
+    const n = Math.min(batchCount, rSkus.length);
+    const out: RSku[][] = Array.from({ length: n }, () => []);
+    rSkus.forEach((p, i) => out[Math.min(n - 1, Math.floor((i * n) / rSkus.length))].push(p));
+    return out;
+  }, [rSkus.length, batchCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rRows = (b: RSku[]) => b.flatMap((s) => s.lines.filter((l) => isExpired(l.exp)).map((l) => ({ s, date: l.exp, stock: l.stock })));
   const allRows = products.flatMap(rowsFor);
-  const selected = batches.map((_, i) => checked[i] !== false);
+  const shown = isR ? rBatches : batches;
+  const selected = shown.map((_, i) => checked[i] !== false);
   const selectedCount = selected.filter(Boolean).length;
 
-  const code = step === 1 ? (tab === 'counting' && pick ? 'IM4' : 'IM3') : expanded != null ? 'IM6' : 'IM5';
+  const code = tab === 'removal' ? (step === 1 ? 'IM14' : 'IM15') : step === 1 ? (tab === 'counting' && pick ? 'IM4' : 'IM3') : expanded != null ? 'IM6' : 'IM5';
   useEffect(() => {
     onView?.(code);
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -177,6 +191,12 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
   };
 
   const create = () => {
+    if (isR) {
+      const pickd = rBatches.filter((_, i) => selected[i]);
+      removalStore.create(pickd);
+      onRemoval?.(pickd.length);
+      return;
+    }
     const now = new Date();
     const date = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} – ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const tasks = batches
@@ -194,11 +214,12 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
     </button>
   );
 
+
   return (
     <div className="im-modal-wrap" onClick={onClose}>
       <div className="ct" role="dialog" aria-label="Create a Count Task" onClick={(e) => e.stopPropagation()}>
         <header className="ct__head">
-          <h2>{step === 1 ? 'Create a Count Task' : 'Expiry Checks'}</h2>
+          <h2>{step === 1 ? 'Create a Count Task' : isR ? 'Create a Removal Task' : 'Expiry Checks'}</h2>
           <button type="button" className="ct__close" aria-label="Close" onClick={onClose}>
             {I.arrow}
           </button>
@@ -210,7 +231,7 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
                 {I.back}
               </button>
             )}
-            <h3>{step === 1 ? '1. Select the SKUs to be added' : '2. Batches'}</h3>
+            <h3>{step === 1 ? '1. Select the type of task you want to create' : isR ? '2. Batches and Summary' : '2. Batches'}</h3>
             <span className={`ct__pager ct__pager--${step}`} aria-hidden>
               <i />
               <i />
@@ -220,10 +241,10 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
           {step === 1 ? (
             <div className="ct__scroll">
               <div className="ct__seg" role="tablist">
-                <button type="button" role="tab" aria-selected={tab === 'counting'} onClick={() => setTab('counting')}>
+                <button type="button" role="tab" aria-selected={tab === 'counting'} onClick={() => (setTab('counting'), setTotalSkus(3), setBatchCount(1))}>
                   Counting Tasks
                 </button>
-                <button type="button" role="tab" aria-selected={tab === 'removal'} onClick={() => setTab('removal')}>
+                <button type="button" role="tab" aria-selected={tab === 'removal'} onClick={() => (setTab('removal'), setTotalSkus(5), setBatchCount(2))}>
                   Removal Tasks
                 </button>
               </div>
@@ -282,14 +303,14 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
               )}
 
               <div className="ct__next">
-                <button type="button" aria-label="Next" disabled={!canNext} className={canNext ? 'ct__fab ct__fab--on' : 'ct__fab'} onClick={() => canNext && tab === 'counting' && setStep(2)}>
+                <button type="button" aria-label="Next" disabled={!canNext} className={canNext ? 'ct__fab ct__fab--on' : 'ct__fab'} onClick={() => canNext && setStep(2)}>
                   {I.arrow}
                 </button>
               </div>
             </div>
           ) : (
             <div className="ct__scroll ct__scroll--2">
-              <section className="ct__filters">
+              {!isR && <section className="ct__filters">
                 <button type="button" className="ct__filters-head" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
                   <span>
                     {I.funnel}
@@ -335,17 +356,17 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
                     </div>
                   </>
                 )}
-              </section>
+              </section>}
 
               <div className="ct__steppers">
                 <div className="ct__stepper">
-                  <b>Total SKUs to be counted</b>
+                  <b>{isR ? 'SKUs to be removed' : 'Total SKUs to be counted'}</b>
                   <span>
-                    <button type="button" aria-label="Fewer SKUs" disabled={totalSkus <= 1} onClick={() => (setTotalSkus(totalSkus - 1), setBatchCount(Math.min(batchCount, totalSkus - 1)))}>
+                    <button type="button" aria-label="Fewer SKUs" disabled={(isR ? rSkus.length : totalSkus) <= 1} onClick={() => { const n = (isR ? rSkus.length : totalSkus) - 1; setTotalSkus(n); setBatchCount(Math.min(batchCount, n)); }}>
                       {I.minus}
                     </button>
-                    <em>{totalSkus}</em>
-                    <button type="button" aria-label="More SKUs" disabled={totalSkus >= 3} onClick={() => setTotalSkus(totalSkus + 1)}>
+                    <em>{isR ? rSkus.length : totalSkus}</em>
+                    <button type="button" aria-label="More SKUs" disabled={(isR ? rSkus.length : totalSkus) >= maxSkus} onClick={() => setTotalSkus((isR ? rSkus.length : totalSkus) + 1)}>
                       {I.plus}
                     </button>
                   </span>
@@ -356,37 +377,46 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
                     <button type="button" aria-label="Fewer batches" disabled={batchCount <= 1} onClick={() => setBatchCount(batchCount - 1)}>
                       {I.minus}
                     </button>
-                    <em>{batches.length}</em>
-                    <button type="button" aria-label="More batches" disabled={batchCount >= products.length} onClick={() => setBatchCount(batchCount + 1)}>
+                    <em>{shown.length}</em>
+                    <button type="button" aria-label="More batches" disabled={batchCount >= (isR ? rSkus.length : products.length)} onClick={() => setBatchCount(batchCount + 1)}>
                       {I.plus}
                     </button>
                   </span>
                 </div>
               </div>
 
-              <div className="ct__totals">
+              {isR && <p className="ct__label">Removal Sample</p>}
+              <div className="ct__totals" style={isR ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}>
                 <div>
                   <span>
-                    {I.bottle} Total SKUs
+                    {I.bottle} {isR ? 'Total expired SKUs' : 'Total SKUs'}
                   </span>
-                  <b>{products.length}</b>
+                  <b>{isR ? rSkus.length : products.length}</b>
                 </div>
                 <div>
                   <span>
-                    {I.layers} Total Units
+                    {I.layers} {isR ? 'Total expired units' : 'Total Units'}
                   </span>
-                  <b>{sum(allRows)}</b>
+                  <b>{isR ? sum(rRows(rSkus) as unknown as Row[]) : sum(allRows)}</b>
                 </div>
+                {isR && (
+                  <div>
+                    <span>
+                      {I.layers} Total batches
+                    </span>
+                    <b>{rBatches.length}</b>
+                  </div>
+                )}
               </div>
 
               <label className="ct__all">
-                <input type="checkbox" checked={selectedCount === batches.length} onChange={(e) => setChecked(Object.fromEntries(batches.map((_, i) => [i, e.target.checked])))} />
+                <input type="checkbox" checked={selectedCount === shown.length} onChange={(e) => setChecked(Object.fromEntries(shown.map((_, i) => [i, e.target.checked])))} />
                 <span className="ct__box">{I.check}</span>
                 <b>Select all batches</b>
               </label>
 
-              {batches.map((b, i) => {
-                const rows = b.flatMap(rowsFor);
+              {shown.map((b, i) => {
+                const rows = isR ? rRows(b as RSku[]).map((x) => ({ product: x.s.product, date: x.date, stock: x.stock, loc: x.s.loc, name: x.s.name, cat: x.s.category, sku: x.s.sku })) : (b as ProductId[]).flatMap(rowsFor).map((x) => ({ ...x, name: PRODUCTS[x.product].name, cat: 'Food/Drink', sku: PRODUCTS[x.product].sku }));
                 const open = expanded === i;
                 return (
                   <section key={i} className="ct__batch">
@@ -415,10 +445,10 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
                         <div className="ct__tr ct__tr--head">
                           <span>SKUS</span>
                           <span>EXP. DATE</span>
-                          <span>STOCK ON HAND</span>
+                          <span>{isR ? 'EXPIRED UNITS' : 'STOCK ON HAND'}</span>
                         </div>
                         {rows.map((r, k) => {
-                          const p = PRODUCTS[r.product];
+                          const p = { ...PRODUCTS[r.product], name: r.name, sku: r.sku };
                           return (
                             <div key={k} className="ct__tr">
                               <span className="ct__sku">
@@ -426,7 +456,7 @@ export function CreateTask({ onClose, onCreate, initial, onView }: { onClose: ()
                                 <span>
                                   <span>{p.name}</span>
                                   <small>
-                                    <b>Category: Food/Drink</b> - SKU: {p.sku}
+                                    <b>Category: {r.cat}</b> - SKU: {p.sku}
                                   </small>
                                   <small>
                                     <b>Location:</b> {r.loc}
