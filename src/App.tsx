@@ -1,4 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { PrototypeShell } from 'proto-shell';
+import type { ShellConfig } from 'proto-shell';
 import { DetailModal } from './components/DetailModal';
 import { SendSheet, StartSheet } from './components/Sheets';
 import { TesterNotes } from './components/TesterNotes';
@@ -19,38 +21,7 @@ import { PRESETS, codeFor, initialState, reducer } from './state';
 import { SHOW_TASK_BANNER, taskFor } from './tasks';
 
 const SEND_MS = 1400;
-
-/** Link icon next to "View": copies a URL that opens the prototype on this very view (and language). */
-function CopyLink({ code, lang }: { code: string; lang: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}${window.location.pathname}?view=${code}${lang !== 'en' ? `&lang=${lang}` : ''}`;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      const t = document.createElement('textarea');
-      t.value = url;
-      document.body.appendChild(t);
-      t.select();
-      document.execCommand('copy');
-      t.remove();
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
-  return (
-    <button type="button" className="copy-link" aria-label={`Copy link to view ${code}`} title={`Copy link to view ${code}`} onClick={copy}>
-      {copied ? (
-        <span>Copied</span>
-      ) : (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
-          <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
-        </svg>
-      )}
-    </button>
-  );
-}
+const CHANGELOG = import.meta.glob('./changelog/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 /** ?view=E12&lang=es opens that view: a Pelican preset code, or an Inventory Management one (IM…). */
 const LINK = new URLSearchParams(window.location.search);
@@ -95,8 +66,6 @@ const USE_CASES: { title: string; hint: string; steps: string[] }[] = [
 const SAMPLE_TASK: CreatedTask = { id: '67893', date: '', skus: 3, products: ['sita', 'burine', 'chao'] };
 
 export default function App() {
-  const box = useRef<HTMLDivElement>(null);
-  const [navOpen, setNavOpen] = useState(true);
   const [s, dispatch] = useReducer(reducer, initialState, (init) => {
     const lang = LANGS.some((l) => l.id === LINK_LANG) ? (LINK_LANG as typeof init.lang) : init.lang;
     const preset = LINK_VIEW ? PRESETS.find((p) => p.code === LINK_VIEW) : undefined;
@@ -109,7 +78,6 @@ export default function App() {
   const [results, setResults] = useState<Record<string, TaskResult>>({});
   const [webCmd, setWebCmd] = useState<WebCommand | null>(null);
   const [webCode, setWebCode] = useState('IM1');
-  const [open, setOpen] = useState({ im: true, pl: true, uc: true });
   const webRef = useRef<HTMLElement>(null);
   const appRef = useRef<HTMLElement>(null);
   const show = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
@@ -185,129 +153,12 @@ export default function App() {
   }, [s.sending]);
 
   const i18n = makeI18n(s.lang);
-  return (
-    <I18nProvider value={i18n}>
-    <div className="stage">
-      <nav className="proto-nav" aria-label="Prototype flow" data-open={navOpen}>
-        <button type="button" className="proto-nav__title" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
-          <span className="proto-nav__chev" aria-hidden />
-          Cycle Count - Expiry Checks flow
-        </button>
-        {navOpen && (
-          <>
+  const code = codeFor(s);
+  const linkTo = (view: string, lang?: string) => () => `${window.location.origin}${window.location.pathname}?view=${view}${lang && lang !== 'en' ? `&lang=${lang}` : ''}`;
 
-        <button type="button" className="proto-nav__group" aria-expanded={open.im} onClick={() => setOpen({ ...open, im: !open.im })}>
-          <span className="proto-nav__chev" aria-hidden />
-          Inventory Management
-          <em>{WEB_CASES.length}</em>
-        </button>
-        {open.im &&
-          WEB_CASES.map((u) => (
-            <div key={u.title} style={{ display: 'contents' }}>
-              <div className="proto-nav__uc">
-                {u.title}
-                <small>{u.hint}</small>
-              </div>
-              {u.ids.map((id) => {
-                const v = WEB_VIEWS.find((x) => x.id === id)!;
-                return (
-                  <button key={id} type="button" className={webCode === v.id ? 'is-on' : undefined} onClick={() => goWeb(v.id)}>
-                    <b className="proto-nav__code">{v.id}</b>
-                    {v.label}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-
-            <button type="button" className="proto-nav__group" aria-expanded={open.uc} onClick={() => setOpen({ ...open, uc: !open.uc })}>
-              <span className="proto-nav__chev" aria-hidden />
-              Edge cases
-              <em>{USE_CASES.length}</em>
-            </button>
-            {open.uc &&
-              USE_CASES.map((u) => (
-                <div key={u.title} style={{ display: 'contents' }}>
-                  <div className="proto-nav__uc">
-                    {u.title}
-                    <small>{u.hint}</small>
-                  </div>
-                  {u.steps.map((id) => {
-                    const p = PRESETS.find((x) => x.id === id)!;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className={codeFor(s) === p.code ? 'is-on' : undefined}
-                        onClick={() => dispatch({ type: 'jump', preset: id })}
-                      >
-                        <b className="proto-nav__code">{p.code}</b>
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-        <button type="button" className="proto-nav__group" aria-expanded={open.pl} onClick={() => setOpen({ ...open, pl: !open.pl })}>
-          <span className="proto-nav__chev" aria-hidden />
-          Pelican
-          <em>{PRESETS.length}</em>
-        </button>
-        {open.pl &&
-          PRESETS.map((p, i) => (
-            <div key={p.id} style={{ display: 'contents' }}>
-              {(i === 0 || PRESETS[i - 1].group !== p.group) && <div className="proto-nav__sub">{p.group}</div>}
-              <button
-                type="button"
-                className={codeFor(s) === p.code ? 'is-on' : undefined}
-                onClick={() => {
-                  dispatch({ type: 'jump', preset: p.id });
-                  show(appRef.current);
-                }}
-              >
-                <b className="proto-nav__code">{p.code}</b>
-                {p.label}
-              </button>
-            </div>
-          ))}
-          </>
-        )}
-      </nav>
-
-      <div className="board" ref={box} onScroll={(e) => e.currentTarget.scrollLeft > 8 && setNavOpen(false)}>
-        <div className="board__fit">
-        <section className="board__web" aria-label="Inventory Management" ref={webRef}>
-          <header className="board__title">
-            <h2>Inventory Management - Creation &amp; Adjustment Flow</h2>
-            <div className="board__tags">
-              <span className="board__tag">Web</span>
-              <span className="board__tag">Back-office</span>
-              <span className="board__tag">Desktop</span>
-              <span className="board__tag board__tag--user">
-                User: <b>Store Manager, Inventory Controllers</b>
-              </span>
-              <span className="board__tag board__tag--view">
-                View <b>{webCode}</b>
-                <CopyLink code={webCode} lang="en" />
-              </span>
-            </div>
-          </header>
-          <InventoryManagement created={created} results={results} command={webCmd} onCode={setWebCode} onCreateTasks={(t) => setCreated((c) => [...t.map((x, i) => ({ ...x, id: String(67893 + c.length + i) })), ...c])} />
-        </section>
-        <section className="board__app" aria-label="App" ref={appRef}>
-          <header className="board__title">
-            <h2>Pelican</h2>
-            <div className="board__tags">
-              <span className="board__tag">Mobile app</span>
-              <span className="board__tag board__tag--user">
-                User: <b>Pickers</b>
-              </span>
-              <span className="board__tag">Cycle Counts</span>
-            </div>
-          </header>
-          <div className="board__row">
-      <div className="android" aria-label="Android device">
-       <div className="android__screen">
+  const androidFrame = (content: React.ReactNode) => (
+    <div className="android" aria-label="Android device">
+      <div className="android__screen">
         <div className="android__status" aria-hidden>
           <span className="android__time">13:07</span>
           <span className="android__cam" />
@@ -317,35 +168,10 @@ export default function App() {
             <svg width="20" height="12" viewBox="0 0 20 12" fill="none"><rect x="0.5" y="1" width="16" height="10" rx="2.5" stroke="#fff" /><rect x="2" y="2.5" width="11" height="7" rx="1.2" fill="#fff" /><rect x="17.5" y="4" width="2" height="4" rx="1" fill="#fff" /></svg>
           </span>
         </div>
-      <div className={SHOW_TASK_BANNER ? 'app' : 'app app--no-banner'}>
-        {SHOW_TASK_BANNER && <TaskBanner task={taskFor(s)} code={codeFor(s)} />}
-
-        <div className="app__view" dir={i18n.rtl ? 'rtl' : 'ltr'} lang={s.lang}>
-          {s.screen === 'audits' && <Audits tab={s.auditsTab} created={created} dispatch={dispatch} />}
-          {s.screen === 'language' && <Language dispatch={dispatch} />}
-          {s.screen === 'skus' && <SkuList s={s} dispatch={dispatch} />}
-          {s.screen === 'summary' && <Summary taskId={s.taskId} skus={s.scope.length} alerts={s.discrepancies} dispatch={dispatch} />}
-
-          {s.sheet === 'start' && <StartSheet taskId={s.taskId} dispatch={dispatch} />}
-          {s.sheet === 'send' && <SendSheet taskId={s.taskId} skus={s.scope.length} alerts={s.discrepancies} dispatch={dispatch} />}
-          {s.pdp && <PdpScreen pdp={s.pdp} recount={s.recount[LOC_BY_ID[s.pdp.loc].product]} hintClosed={s.hintClosed} dispatch={dispatch} />}
-          {s.detail && <DetailModal product={s.detail} dispatch={dispatch} />}
-          {s.sending && (
-            <div className="spinner-wrap" role="status" aria-label="Sending">
-              <div className="spinner" />
-            </div>
-          )}
-
-          {s.alert && (
-            <Toast key={s.alert.id} onClick={() => dispatch({ type: 'alert', text: null })}>
-              {i18n.t(`alert.${s.alert.text}` as 'alert.error')}
-            </Toast>
-          )}
-        </div>
-      </div>
+        {content}
         <nav className="android__nav" aria-label="Android navigation">
           <button type="button" aria-label="Back" onClick={() => dispatch({ type: 'androidBack' })}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M18 3v18L4 12z" transform="rotate(0 12 12)" /></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M18 3v18L4 12z" /></svg>
           </button>
           <button type="button" aria-label="Home" onClick={() => dispatch({ type: 'reset' })}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><circle cx="12" cy="12" r="8" /></svg>
@@ -354,34 +180,94 @@ export default function App() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><rect x="4" y="4" width="16" height="16" rx="3" /></svg>
           </button>
         </nav>
-       </div>
-      </div>
-          <div className="side">
-            <div className="view-tag">
-              <span>
-                View <b>{codeFor(s) ?? '·'}</b>
-              </span>
-              <CopyLink code={codeFor(s)} lang={s.lang} />
-            </div>
-
-            <div className="lang-switch" role="group" aria-label="App language">
-              <span>App language</span>
-              <div className="lang-switch__opts">
-                {LANGS.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={s.lang === l.id} onClick={() => dispatch({ type: 'setLang', lang: l.id })}>
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <TesterNotes s={s} code={codeFor(s)} />
-          </div>
-          </div>
-        </section>
-        </div>
       </div>
     </div>
+  );
+
+  const config: ShellConfig = {
+    changelog: CHANGELOG,
+    startExpanded: false,
+    products: [
+      {
+        id: 'web',
+        title: 'Inventory Management - Creation & Adjustment Flow',
+        tags: ['Web', 'Back-office', 'Desktop', 'User: Store Manager, Inventory Controllers'],
+        viewTag: (
+          <>
+            View <b>{webCode}</b>
+          </>
+        ),
+        copyLink: linkTo(webCode),
+        toggles: { dark: false, phone: false },
+        flows: {
+          presets: WEB_VIEWS.map((v) => ({ id: v.id, code: v.id, group: v.group, label: v.label })),
+          activeCode: webCode,
+          onJump: (id) => goWeb(id as WebCommand['id']),
+          allLabel: 'Inventory Management',
+          sections: [{ name: 'Use cases', items: WEB_CASES.map((u) => ({ title: u.title, hint: u.hint, presetIds: u.ids })) }],
+        },
+        render: () => (
+          <InventoryManagement created={created} results={results} command={webCmd} onCode={setWebCode} onCreateTasks={(t) => setCreated((c) => [...t.map((x, i) => ({ ...x, id: String(67893 + c.length + i) })), ...c])} />
+        ),
+      },
+      {
+        id: 'app',
+        kind: 'app',
+        title: 'Pelican',
+        tags: ['Mobile app', 'User: Pickers', 'Cycle Counts'],
+        viewTag: (
+          <>
+            View <b>{code ?? '·'}</b>
+          </>
+        ),
+        copyLink: linkTo(code, s.lang),
+        toggles: { dark: false },
+        initialDark: true,
+        frame: (content) => androidFrame(content),
+        flows: {
+          presets: PRESETS.map((p) => ({ id: p.id, code: p.code, group: p.group, label: p.label })),
+          activeCode: code,
+          onJump: (id) => dispatch({ type: 'jump', preset: id }),
+          allLabel: 'Pelican',
+          sections: [{ name: 'Edge cases', items: USE_CASES.map((u) => ({ title: u.title, hint: u.hint, presetIds: u.steps })) }],
+        },
+        language: { value: s.lang, options: LANGS.map((l) => ({ id: l.id, label: l.label })), onChange: (id) => dispatch({ type: 'setLang', lang: id as typeof s.lang }) },
+        sidebar: <TesterNotes s={s} code={code} />,
+        render: () => (
+          <div className={SHOW_TASK_BANNER ? 'app' : 'app app--no-banner'}>
+            {SHOW_TASK_BANNER && <TaskBanner task={taskFor(s)} code={code} />}
+
+            <div className="app__view" dir={i18n.rtl ? 'rtl' : 'ltr'} lang={s.lang}>
+              {s.screen === 'audits' && <Audits tab={s.auditsTab} created={created} dispatch={dispatch} />}
+              {s.screen === 'language' && <Language dispatch={dispatch} />}
+              {s.screen === 'skus' && <SkuList s={s} dispatch={dispatch} />}
+              {s.screen === 'summary' && <Summary taskId={s.taskId} skus={s.scope.length} alerts={s.discrepancies} dispatch={dispatch} />}
+
+              {s.sheet === 'start' && <StartSheet taskId={s.taskId} dispatch={dispatch} />}
+              {s.sheet === 'send' && <SendSheet taskId={s.taskId} skus={s.scope.length} alerts={s.discrepancies} dispatch={dispatch} />}
+              {s.pdp && <PdpScreen pdp={s.pdp} recount={s.recount[LOC_BY_ID[s.pdp.loc].product]} hintClosed={s.hintClosed} dispatch={dispatch} />}
+              {s.detail && <DetailModal product={s.detail} dispatch={dispatch} />}
+              {s.sending && (
+                <div className="spinner-wrap" role="status" aria-label="Sending">
+                  <div className="spinner" />
+                </div>
+              )}
+
+              {s.alert && (
+                <Toast key={s.alert.id} onClick={() => dispatch({ type: 'alert', text: null })}>
+                  {i18n.t(`alert.${s.alert.text}` as 'alert.error')}
+                </Toast>
+              )}
+            </div>
+          </div>
+        ),
+      },
+    ],
+  };
+
+  return (
+    <I18nProvider value={i18n}>
+      <PrototypeShell config={config} />
     </I18nProvider>
   );
 }
