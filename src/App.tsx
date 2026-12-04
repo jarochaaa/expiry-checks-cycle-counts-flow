@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { PrototypeShell } from 'proto-shell';
 import type { ShellConfig } from 'proto-shell';
+import 'proto-shell/style.css';
 import { DetailModal } from './components/DetailModal';
 import { SendSheet, StartSheet } from './components/Sheets';
 import { TesterNotes } from './components/TesterNotes';
