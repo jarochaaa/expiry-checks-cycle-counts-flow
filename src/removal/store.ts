@@ -117,7 +117,7 @@ const prepare = (t: RTask): RTask => {
     const parts = split(s, t.removed[s.id] ?? 0);
     for (const l of s.lines) {
       adj[key(s.sku, l.exp)] = parts[l.exp] ?? 0;
-      reason[key(s.sku, l.exp)] = 'Product Expired';
+      reason[key(s.sku, l.exp)] = t.kind === 'fg' ? 'Quality Issue' : 'Product Expired';
     }
   }
   return { ...t, adj, reason };
@@ -130,10 +130,10 @@ export const removalStore = {
     return () => subs.delete(f);
   },
   /** Step 2 of Create a Removal Task: one task per batch, sent to Pelican. */
-  create(batches: RSku[][]) {
-    const base = Math.max(78000, ...state.tasks.map((t) => Number(t.id))) + 1;
+  create(batches: RSku[][], kind: RKind = 'expiry') {
+    const base = Math.max(78001, ...state.tasks.map((t) => Number(t.id))) + 1;
     const date = stamp();
-    set({ tasks: [...batches.map((b, i) => blank(String(base + i), b, date)), ...state.tasks] });
+    set({ tasks: [...batches.map((b, i) => blank(String(base + i), b, date, kind)), ...state.tasks] });
   },
   start: (id: string) => upd(id, (t) => ({ ...t, status: 'inprogress', picker: 'Pelican user' })),
   setRemoved: (id: string, skuId: string, qty: number) => upd(id, (t) => ({ ...t, removed: { ...t.removed, [skuId]: qty } })),

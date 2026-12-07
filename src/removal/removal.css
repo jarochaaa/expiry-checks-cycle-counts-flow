@@ -77,12 +77,15 @@
 .rm-pager__on { background: #000 !important; color: #fff; }
 
 /* Adjustments will be sent */
-.rm-confirm { width: 560px; max-width: 92vw; background: #fff; border-radius: 28px; padding: 36px 40px; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.rm-confirm { height: auto; max-height: 90vh; align-self: center; width: 560px; max-width: 92vw; background: #fff; border-radius: 28px; padding: 36px 40px; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .rm-confirm h2 { margin: 0 0 6px; font-size: 26px; }
 .rm-confirm p { margin: 0; font-size: 15px; line-height: 1.5; color: #333; }
 .rm-confirm b { margin-top: 8px; font-size: 16px; }
 .rm-confirm__acts { display: flex; gap: 12px; margin-top: 12px; }
-.rm-confirm__acts button { flex: 1; height: 48px; border-radius: 24px; font: 700 15px 'Open Sans', sans-serif; cursor: pointer; }
+.rm-confirm__acts button { flex: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px; text-align: center; box-sizing: border-box; height: 48px; border-radius: 24px; font: 700 15px 'Open Sans', sans-serif; cursor: pointer; }
+.rm-confirm__cancel:hover { background: #f2f2f2; }
+.rm-confirm__apply:hover { background: #333; }
+.rm-confirm__acts button:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
 .rm-confirm__cancel { background: #fff; border: 1.5px solid #000; color: #000; }
 .rm-confirm__apply { background: #000; border: 0; color: #fff; }
 
@@ -122,3 +125,5 @@
 .rmp__err { text-align: center; color: #ff8a80; font: 600 13px/1.4 var(--font-pelican); }
 .rmp__pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rmp__pad button { height: 52px; border-radius: 12px; border: 1px solid var(--pl-border); background: var(--pl-flat); color: inherit; font: 700 22px var(--font-pelican); cursor: pointer; }
+
+.im__subhead { margin: 28px 0 12px; font: 700 18px "Open Sans", sans-serif; }

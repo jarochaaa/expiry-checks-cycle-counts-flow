@@ -132,9 +132,9 @@ export function CreateRemoval({ onClose, onBack, onCreated }: { onClose: () => v
   );
 }
 
-const STATUS: Record<RTask['status'], string> = { unassigned: 'Unassigned', inprogress: 'In progress', completed: 'Completed', adjusted: 'Completed' };
+const STATUS: Record<RTask['status'], string> = { unassigned: 'Unassigned', inprogress: 'In progress', completed: 'Adjustment', adjusted: 'Completed' };
 const Status = ({ t }: { t: RTask }) => (
-  <span className={t.status === 'unassigned' ? 'im__status' : t.status === 'inprogress' ? 'im__status im__status--prog' : 'im__status im__status--done'}>
+  <span className={t.status === 'unassigned' ? 'im__status' : t.status === 'inprogress' ? 'im__status im__status--prog' : t.status === 'completed' ? 'im__status im__status--bad' : 'im__status im__status--done'}>
     <b>{STATUS[t.status]}</b>
     <i />
     <i />
@@ -243,7 +243,7 @@ function RemovalDetail({ t, onAdjust }: { t: RTask; onAdjust: () => void }) {
                   </span>
                   <span>
                     {hit && (
-                      <select aria-label="Reason" disabled={done} value={t.reason[k] ?? 'Product Expired'} onChange={(e) => removalStore.setReason(t.id, k, e.target.value as Reason)}>
+                      <select aria-label="Reason" disabled={done} value={t.reason[k] ?? (t.kind === 'fg' ? 'Quality Issue' : 'Product Expired')} onChange={(e) => removalStore.setReason(t.id, k, e.target.value as Reason)}>
                         {REASONS.map((r) => <option key={r}>{r}</option>)}
                       </select>
                     )}

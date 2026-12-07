@@ -63,7 +63,7 @@ export interface WebCommand {
 export function InventoryManagement({ created, results, command, onCode, onCreateTasks }: { created: CreatedTask[]; results: Record<string, TaskResult>; command: WebCommand | null; onCode: (code: string) => void; onCreateTasks: (tasks: CreatedTask[]) => void }) {
   const [creating, setCreating] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
-  const [tab, setTab] = useState<'regular' | 'wall' | 'expiry' | 'removal'>('regular');
+  const [tab, setTab] = useState<'regular' | 'wall' | 'expiry'>('regular');
   const [open, setOpen] = useState<number | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [initial, setInitial] = useState<CreateInitial | undefined>(undefined);
@@ -79,7 +79,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
   const rTask = rTasks.find((x) => x.id === rOpen);
 
   // View codes: every state of the website has one (IM1…IM9), shown in the title and used by the navigator
-  const code = creating ? popupCode : rConfirm ? 'IM19' : tab === 'removal' ? (rTask ? (rTask.status === 'adjusted' ? 'IM20' : rTask.status === 'completed' ? 'IM18' : 'IM17') : 'IM16') : reviewing ? 'IM10' : recounting ? (recountRef ? 'IM13' : 'IM12') : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
+  const code = creating ? popupCode : rConfirm ? 'IM19' : tab === 'expiry' && rTask ? (rTask ? (rTask.status === 'adjusted' ? 'IM20' : rTask.status === 'completed' ? 'IM18' : 'IM17') : 'IM16') : reviewing ? 'IM10' : recounting ? (recountRef ? 'IM13' : 'IM12') : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
   useEffect(() => {
     onCode(code);
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +97,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
         setCreating(true);
       } else {
         setCreating(false);
-        setTab('removal');
+        setTab('expiry');
         setOpenTask(null);
         const first = removalStore.get().tasks[0]?.id ?? null;
         setROpen(c === 'IM16' ? null : first);
@@ -126,10 +126,10 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
       <header className="im__header">
         <div className="im__brand">
           <img src={carrot} alt="" width={24} height={24} />
-          <h1>Cycle Count History</h1>
+          <h1>Audit History</h1>
         </div>
         <label className="im__search">
-          <input type="text" placeholder="Search by Cycle Count ID, Batch ID, SKU" aria-label="Search" />
+          <input type="text" placeholder="Search by Audit ID, Batch ID, SKU" aria-label="Search" />
           <span className="im__search-icon">{Icon.search}</span>
         </label>
         <div className="im__vendor" role="button" tabIndex={0} aria-label="Vendor">
@@ -153,7 +153,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
 
         <main className="im__main">
           <div className="im__kpis">
-            {(tab === 'expiry' || tab === 'removal' ? EXPIRY_KPIS : KPIS).map((k) => (
+            {(tab === 'expiry' ? EXPIRY_KPIS : KPIS).map((k) => (
               <div key={k.label} className="im__kpi">
                 <span className="im__kpi-icon">{Icon[k.icon]}</span>
                 <span className="im__kpi-label">{k.label}</span>
@@ -173,9 +173,6 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
             <button type="button" role="tab" aria-selected={tab === 'expiry'} onClick={() => (setTab('expiry'))}>
               Expiry Checks
             </button>
-            <button type="button" role="tab" aria-selected={tab === 'removal'} onClick={() => setTab('removal')}>
-              Removals
-            </button>
           </div>
 
           <div className="im__filter">
@@ -186,13 +183,11 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
             <span className="im__filter-btn">{Icon.down}</span>
           </div>
 
-          {tab === 'removal' ? (
-            <RemovalRows openId={rOpen} onOpen={setROpen} onAdjust={() => setRConfirm(true)} />
-          ) : tab === 'expiry' ? (
+          {tab === 'expiry' ? (
             <>
             <section className="im__table">
               <div className="im__row im__row--exp im__row--head">
-                <span>CYCLE COUNT ID</span>
+                <span>AUDIT ID</span>
                 <span>STATUS</span>
                 <span>PRODUCTS</span>
                 <span>LAST UPDATED</span>
@@ -265,6 +260,8 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
                 </div>
               ))}
             </section>
+            <h2 className="im__subhead">Removal Tasks</h2>
+            <RemovalRows openId={rOpen} onOpen={(id) => (setROpen(id), setOpenTask(null))} onAdjust={() => setRConfirm(true)} />
             </>
           ) : (
           <section className="im__table">
@@ -351,7 +348,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
         <CreateTask
           onRemoval={(n) => {
             setCreating(false);
-            setTab('removal');
+            setTab('expiry');
             setROpen(null);
             setNote(`${n} Removal task${n === 1 ? '' : 's'} sent to Pelican`);
             setTimeout(() => setNote(null), 4000);

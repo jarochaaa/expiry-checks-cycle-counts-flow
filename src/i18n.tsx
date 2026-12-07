@@ -9,10 +9,10 @@ export const LANGS: { id: Lang; label: string }[] = [
 ];
 
 const en = {
-  audits: 'Cycle Counts',
+  audits: 'Audits',
   countTasks: 'Count Tasks',
   removalTasks: 'Removal Tasks',
-  cycleCount: 'Cycle Count',
+  cycleCount: 'Audit',
   fullStoreCount: 'Full Store Count',
   inProgress: 'In progress',
   toDo: 'To do',
@@ -55,7 +55,7 @@ const en = {
   sendTitle: 'You are about to send the following\ninventory count:',
   send: 'Send',
   greatWork: 'Great work!',
-  completedCount: 'You have completed this Cycle Count!',
+  completedCount: 'You have completed this Audit!',
   gotIt: 'Got it!',
   'alert.network': 'We could not retrieve product information. Please check your internet connection and try again.',
   'alert.wrong': 'The Product you scanned is not in the list. Please try again.',
@@ -67,10 +67,10 @@ const en = {
 type Dict = typeof en;
 
 const es: Dict = {
-  audits: 'Cycle Counts',
+  audits: 'Audits',
   countTasks: 'Tareas de conteo',
   removalTasks: 'Tareas de retiro',
-  cycleCount: 'Conteo cíclico',
+  cycleCount: 'Auditoría',
   fullStoreCount: 'Conteo total de tienda',
   inProgress: 'En curso',
   toDo: 'Por hacer',
@@ -113,7 +113,7 @@ const es: Dict = {
   sendTitle: 'Vas a enviar el siguiente\nconteo de inventario:',
   send: 'Enviar',
   greatWork: '¡Buen trabajo!',
-  completedCount: '¡Has completado este conteo cíclico!',
+  completedCount: '¡Has completado esta auditoría!',
   gotIt: '¡Entendido!',
   'alert.network': 'No pudimos obtener la información del producto. Revisa tu conexión a internet e inténtalo de nuevo.',
   'alert.wrong': 'El producto que escaneaste no está en la lista. Inténtalo de nuevo.',
@@ -123,10 +123,10 @@ const es: Dict = {
 };
 
 const ar: Dict = {
-  audits: 'Cycle Counts',
+  audits: 'Audits',
   countTasks: 'مهام الجرد',
   removalTasks: 'مهام الإزالة',
-  cycleCount: 'الجرد الدوري',
+  cycleCount: 'التدقيق',
   fullStoreCount: 'جرد المتجر الكامل',
   inProgress: 'قيد التنفيذ',
   toDo: 'للتنفيذ',
@@ -169,7 +169,7 @@ const ar: Dict = {
   sendTitle: 'أنت على وشك إرسال\nجرد المخزون التالي:',
   send: 'إرسال',
   greatWork: 'عمل رائع!',
-  completedCount: 'لقد أكملت هذا الجرد الدوري!',
+  completedCount: 'لقد أكملت هذا التدقيق!',
   gotIt: 'فهمت!',
   'alert.network': 'تعذّر استرجاع معلومات المنتج. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.',
   'alert.wrong': 'المنتج الذي قمت بمسحه غير موجود في القائمة. يرجى المحاولة مرة أخرى.',

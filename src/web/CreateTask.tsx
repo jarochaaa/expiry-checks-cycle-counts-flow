@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LOCS, PRODUCTS } from '../data';
 import type { ProductId } from '../data';
-import { SAMPLE, isExpired, removalStore } from '../removal/store';
-import type { RSku } from '../removal/store';
+import { FG_SAMPLE, SAMPLE, isDue, removalStore } from '../removal/store';
+import type { RKind, RSku } from '../removal/store';
 
 type Tab = 'counting' | 'removal';
 type Pick = 'random' | 'hybrid' | 'manual' | 'expiry' | 'wall';
@@ -131,7 +131,9 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
   const [pick, setPick] = useState<Pick | null>(initial?.step === 2 || initial?.pick ? 'expiry' : null);
   const [gran, setGran] = useState<Gran | null>(initial?.step === 2 || initial?.pick ? 'expiry' : null);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
-  const [removal, setRemoval] = useState(initial?.tab === 'removal');
+  const [rKind, setRKind] = useState<RKind | null>(initial?.tab === 'removal' ? 'expiry' : null);
+  const removal = rKind != null;
+  const rSample = rKind === 'fg' ? FG_SAMPLE : SAMPLE;
 
   // step 2
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -144,9 +146,9 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
   const [expanded, setExpanded] = useState<number | null>(initial?.expand ? 0 : null);
 
   const isR = tab === 'removal';
-  const maxSkus = isR ? SAMPLE.length : 3;
+  const maxSkus = isR ? rSample.length : 3;
   const products = ORDER.slice(0, totalSkus);
-  const rSkus = SAMPLE.slice(0, Math.min(totalSkus, SAMPLE.length));
+  const rSkus = rSample.slice(0, Math.min(totalSkus, rSample.length));
   const batches = useMemo(() => {
     const n = Math.min(batchCount, products.length);
     const out: ProductId[][] = Array.from({ length: n }, () => []);
@@ -158,8 +160,8 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
     const out: RSku[][] = Array.from({ length: n }, () => []);
     rSkus.forEach((p, i) => out[Math.min(n - 1, Math.floor((i * n) / rSkus.length))].push(p));
     return out;
-  }, [rSkus.length, batchCount]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rRows = (b: RSku[]) => b.flatMap((s) => s.lines.filter((l) => isExpired(l.exp)).map((l) => ({ s, date: l.exp, stock: l.stock })));
+  }, [rSkus.length, batchCount, rKind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rRows = (b: RSku[]) => b.flatMap((s) => s.lines.filter((l) => isDue(rKind ?? 'expiry', s, l.exp)).map((l) => ({ s, date: l.exp, stock: l.stock })));
   const allRows = products.flatMap(rowsFor);
   const shown = isR ? rBatches : batches;
   const selected = shown.map((_, i) => checked[i] !== false);
@@ -193,7 +195,7 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
   const create = () => {
     if (isR) {
       const pickd = rBatches.filter((_, i) => selected[i]);
-      removalStore.create(pickd);
+      removalStore.create(pickd, rKind ?? 'expiry');
       onRemoval?.(pickd.length);
       return;
     }
@@ -296,8 +298,8 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
                 <div className="ct__card">
                   <p>Creation Batches</p>
                   <div className="ct__tiles ct__tiles--2 ct__tiles--removal">
-                    <Tile id="expired" icon={I.wall} label="Remove Expired Units" on={removal} onClick={() => setRemoval(!removal)} />
-                    <Tile icon={I.hourglass} label={<>Remove Units Past Freshness<br />Guarantee</>} sub="Coming soon" disabled />
+                    <Tile id="expired" icon={I.wall} label="Remove Expired Units" on={rKind === 'expiry'} onClick={() => (setRKind(rKind === 'expiry' ? null : 'expiry'), setTotalSkus(5), setBatchCount(2))} />
+                    <Tile id="fgrem" icon={I.hourglass} label={<>Remove Units Past Freshness<br />Guarantee</>} sub="Today + FG days from PIM" on={rKind === 'fg'} onClick={() => (setRKind(rKind === 'fg' ? null : 'fg'), setTotalSkus(2), setBatchCount(1))} />
                   </div>
                 </div>
               )}
@@ -389,13 +391,13 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
               <div className="ct__totals" style={isR ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}>
                 <div>
                   <span>
-                    {I.bottle} {isR ? 'Total expired SKUs' : 'Total SKUs'}
+                    {I.bottle} {isR ? (rKind === 'fg' ? 'Total SKUs past FG' : 'Total expired SKUs') : 'Total SKUs'}
                   </span>
                   <b>{isR ? rSkus.length : products.length}</b>
                 </div>
                 <div>
                   <span>
-                    {I.layers} {isR ? 'Total expired units' : 'Total Units'}
+                    {I.layers} {isR ? (rKind === 'fg' ? 'Total units past FG' : 'Total expired units') : 'Total Units'}
                   </span>
                   <b>{isR ? sum(rRows(rSkus) as unknown as Row[]) : sum(allRows)}</b>
                 </div>
@@ -445,7 +447,7 @@ export function CreateTask({ onClose, onCreate, initial, onView, onRemoval }: { 
                         <div className="ct__tr ct__tr--head">
                           <span>SKUS</span>
                           <span>EXP. DATE</span>
-                          <span>{isR ? 'EXPIRED UNITS' : 'STOCK ON HAND'}</span>
+                          <span>{isR ? (rKind === 'fg' ? 'UNITS PAST FG' : 'EXPIRED UNITS') : 'STOCK ON HAND'}</span>
                         </div>
                         {rows.map((r, k) => {
                           const p = { ...PRODUCTS[r.product], name: r.name, sku: r.sku };

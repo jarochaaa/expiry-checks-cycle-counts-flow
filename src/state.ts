@@ -452,7 +452,7 @@ const CODES: Record<string, string> = {
   'calendar': 'G1', 'detail': 'H1', 'send': 'I1', 'alert-send': 'I2', 'loading': 'J1', 'summary': 'K1',
 };
 const TITLES: Record<string, string> = {
-  A: 'Cycle Counts', B: 'Start task sheet', C: 'SKU list · To be processed', D: 'SKU list · Checked', E: 'Product page · expiry batches',
+  A: 'Audits', B: 'Start task sheet', C: 'SKU list · To be processed', D: 'SKU list · Checked', E: 'Product page · expiry batches',
   F: 'Quantity sheet', G: 'Expiry date calendar', H: 'Product image', I: 'Send sheet', J: 'Sending', K: 'Summary',
 };
 const P = (id: string, label: string, actions: Action[]): Preset => {
@@ -463,7 +463,7 @@ const P = (id: string, label: string, actions: Action[]): Preset => {
 const SITA_OPEN: Action[] = [...START, ...scan('sita1'), hint];
 
 const RAW: Preset[] = [
-  P('audits', 'Count Tasks · Cycle Count', []),
+  P('audits', 'Count Tasks · Audit', []),
   P('removal', 'Removal Tasks', [{ type: 'auditsTab', tab: 'removal' }]),
   P('language', 'Language', [{ type: 'openLanguage' }]),
   P('start', 'Do you want to start this task?', [{ type: 'openTicket', id: '67891' }]),

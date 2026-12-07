@@ -28,7 +28,7 @@ const EDGE_CASES: { title: string; steps: string[] }[] = [
   },
   {
     title: '5 · Weighable product (kg)',
-    steps: ['Open task 67892 from Cycle Counts and scan Hass Avocado.', 'Each expiry card captures Weight (kg) only, no units. Tap the field to open the sheet.', 'Match: 18.12.2026 → 1.5 kg · 02.01.2027 → 1 kg (expected 2.5 kg).', 'Any other total triggers the Stock Discrepancy and a Recount.'],
+    steps: ['Open task 67892 from Audits and scan Hass Avocado.', 'Each expiry card captures Weight (kg) only, no units. Tap the field to open the sheet.', 'Match: 18.12.2026 → 1.5 kg · 02.01.2027 → 1 kg (expected 2.5 kg).', 'Any other total triggers the Stock Discrepancy and a Recount.'],
   },
   {
     title: '6 · Weight-only product (kg)',
@@ -74,7 +74,7 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
     lines.push(`Typed so far: ${p.kind === 'weight' ? weightTotal(s.pdp.batches) + ' kg' : batchTotal(s.pdp.batches)}. Swipe a card to the left to delete that expiry date. “Add Expiry Date” adds an expiry date that is not listed.`);
     if (s.recount[loc.product]) lines.unshift('RECOUNT: all locations of this product start again from 0.');
   } else if (s.screen === 'audits') {
-    title = 'Cycle Counts';
+    title = 'Audits';
     lines.push('Task 67891 is a built-in test task (3 unit products) so you can try Pelican without Inventory Management (IM). Task 67892 has the weighable products: Avocado and Ginger (both kg only).');
     lines.push('Tasks sent from IM (Create Count Task → Expiry Checks → Expiry Sample → Create) land above it in To do, with the same ID as in IM and only their own SKUs.');
     lines.push('Removal Tasks is a view only.');
@@ -87,8 +87,8 @@ export function TesterNotes({ s, code }: { s: State; code: string }) {
     if (allDone(s)) lines.push('Everything is checked: Complete is enabled.');
   } else if (s.screen === 'language') {
     title = 'Language';
-    lines.push('Opened from the ? icon on Cycle Counts (A1). English is the default; Spanish and Arabic (RTL) are available.');
-    lines.push('Picking one applies it and returns to Cycle Counts. The EN / ES / AR buttons in the left panel switch it anywhere.');
+    lines.push('Opened from the ? icon on Audits (A1). English is the default; Spanish and Arabic (RTL) are available.');
+    lines.push('Picking one applies it and returns to Audits. The EN / ES / AR buttons in the left panel switch it anywhere.');
     lines.push('The orange task banner and this box stay in English.');
   } else if (s.screen === 'summary') {
     title = 'Summary';

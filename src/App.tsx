@@ -34,8 +34,8 @@ const LINK_LANG = LINK.get('lang');
 
 /** Website views reachable from the navigator (codes are derived in InventoryManagement). */
 const WEB_VIEWS: { id: WebCommand['id']; group: string; label: string }[] = [
-  { id: 'IM1', group: 'Cycle Count History', label: 'Regular Counts' },
-  { id: 'IM2', group: 'Cycle Count History', label: 'Wall to Wall Counts' },
+  { id: 'IM1', group: 'Audit History', label: 'Regular Counts' },
+  { id: 'IM2', group: 'Audit History', label: 'Wall to Wall Counts' },
   { id: 'IM3', group: 'Create Count Task', label: 'Select the SKUs to be added' },
   { id: 'IM4', group: 'Create Count Task', label: 'Expiry Checks selected' },
   { id: 'IM5', group: 'Create Count Task', label: 'Batches' },
@@ -294,7 +294,7 @@ export default function App() {
         kind: 'app',
         title: 'Pelican',
         personas: ['Pickers'],
-        tags: ['Mobile app', 'Cycle Counts'],
+        tags: ['Mobile app', 'Audits'],
         viewTag: (
           <>
             View <b>{rcode ?? code ?? '·'}</b>

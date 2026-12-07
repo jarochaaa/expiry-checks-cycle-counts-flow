@@ -118,7 +118,7 @@ export function TaskDetail({ task, res, adjusted, status, date, time, onClose, o
           <b>QA_001_Test_Store</b>
         </span>
         <span className="tdv__ids">
-          Cycle Count ID: <b>#{task.id}</b>
+          Audit ID: <b>#{task.id}</b>
           <br />
           Batch ID: <b>#{3561000 + (Number(task.id) % 1000)}</b>
         </span>
