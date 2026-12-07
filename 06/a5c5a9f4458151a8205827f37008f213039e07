@@ -1,0 +1,39 @@
+src/state.ts
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 455,466
+src/removal/store.ts
+  s_1bf2109d03fa68::t_1b32b5714bbdbd 120,133-134,136
+src/App.tsx
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 37-38,297
+src/web/InventoryManagement.tsx
+  s_1bf2109d03fa68::t_1b32b5714bbdbd 66,82,100,156,186,263-264,351
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 129,132,190
+src/removal/removal.css
+  s_1bf2109d03fa68::t_d2eac63fe2ec59 128-129
+  s_1bf2109d03fa68::t_1b32b5714bbdbd 80,85-88
+src/removal/web.tsx
+  s_1bf2109d03fa68::t_1b32b5714bbdbd 135,137,246
+src/components/TesterNotes.tsx
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 31,77,90-91
+src/web/CreateTask.tsx
+  s_1bf2109d03fa68::t_1b32b5714bbdbd 5-6,134-136,149,151,163-164,198,301-302,394,400,450
+src/web/TaskDetail.tsx
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 121
+src/i18n.tsx
+  s_1bf2109d03fa68::t_ef7bd3a44ca3da 12,15,58,70,73,116,126,129,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "06a5c5a9f4458151a8205827f37008f213039e07",
+  "prompts": {},
+  "sessions": {
+    "s_1bf2109d03fa68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a9e0db0-cf9e-4bc4-adb2-c27988ec01f1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
