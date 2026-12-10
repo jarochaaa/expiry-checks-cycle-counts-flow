@@ -134,7 +134,7 @@ export function CreateRemoval({ onClose, onBack, onCreated }: { onClose: () => v
 
 const STATUS: Record<RTask['status'], string> = { unassigned: 'Unassigned', inprogress: 'In progress', completed: 'Adjustment', adjusted: 'Completed' };
 const Status = ({ t }: { t: RTask }) => (
-  <span className={t.status === 'unassigned' ? 'im__status' : t.status === 'inprogress' ? 'im__status im__status--prog' : t.status === 'completed' ? 'im__status im__status--bad' : 'im__status im__status--done'}>
+  <span className={t.status === 'unassigned' ? 'im__status' : t.status === 'inprogress' ? 'im__status im__status--prog' : t.status === 'completed' ? 'im__status im__status--adj' : 'im__status im__status--done'}>
     <b>{STATUS[t.status]}</b>
     <i />
     <i />
@@ -144,8 +144,32 @@ const Status = ({ t }: { t: RTask }) => (
 const split2 = (d: string) => d.split(' – ');
 
 /** Removal tasks listed under the Expiry Checks tab: row, and the opened task with its adjustments (IM16–IM18, IM20). */
-export function RemovalRows({ openId, onOpen, onAdjust }: { openId: string | null; onOpen: (id: string | null) => void; onAdjust: (id: string) => void }) {
+export function RemovalRows({ openId, onOpen, onAdjust, rowsOnly }: { openId: string | null; onOpen: (id: string | null) => void; onAdjust: (id: string) => void; rowsOnly?: boolean }) {
   const { tasks } = useRemoval();
+  const items = tasks.map((t) => {
+        const isOpen = openId === t.id;
+        const [d, tm] = split2(t.completedAt ?? t.date);
+        const row = (
+          <div className="im__row im__row--rm">
+            <span>{t.id}</span>
+            <span>{KIND_LABEL[t.kind]}</span>
+            <Status t={t} />
+            <span>{t.skus.length} SKU{t.skus.length === 1 ? '' : 's'}</span>
+            <span>{d.replace(/\//g, '.')}<br />{tm}</span>
+            <span>{t.picker ?? '-'}</span>
+            <button type="button" className={isOpen ? 'im__expand im__expand--open' : 'im__expand'} aria-label={`${isOpen ? 'Collapse' : 'Expand'} task ${t.id}`} aria-expanded={isOpen} onClick={() => onOpen(isOpen ? null : t.id)}>
+              {I.down}
+            </button>
+          </div>
+        );
+        return (
+          <div key={t.id} className={isOpen ? 'im__task im__task--open' : 'im__task'}>
+            {row}
+            {isOpen && <RemovalDetail t={t} onAdjust={() => onAdjust(t.id)} />}
+          </div>
+        );
+      });
+  if (rowsOnly) return <>{items}</>;
   return (
     <section className="im__table rm-list" aria-label="Removal tasks">
       <div className="im__row im__row--rm im__row--head">

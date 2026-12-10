@@ -63,7 +63,7 @@ export interface WebCommand {
 export function InventoryManagement({ created, results, command, onCode, onCreateTasks }: { created: CreatedTask[]; results: Record<string, TaskResult>; command: WebCommand | null; onCode: (code: string) => void; onCreateTasks: (tasks: CreatedTask[]) => void }) {
   const [creating, setCreating] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
-  const [tab, setTab] = useState<'regular' | 'wall' | 'expiry' | 'removal'>('regular');
+  const [tab, setTab] = useState<'regular' | 'wall' | 'expiry'>('regular');
   const [open, setOpen] = useState<number | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [initial, setInitial] = useState<CreateInitial | undefined>(undefined);
@@ -79,7 +79,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
   const rTask = rTasks.find((x) => x.id === rOpen);
 
   // View codes: every state of the website has one (IM1…IM9), shown in the title and used by the navigator
-  const code = creating ? popupCode : rConfirm ? 'IM19' : tab === 'removal' ? (rTask ? (rTask.status === 'adjusted' ? 'IM20' : rTask.status === 'completed' ? 'IM18' : 'IM17') : 'IM16') : reviewing ? 'IM10' : recounting ? (recountRef ? 'IM13' : 'IM12') : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
+  const code = creating ? popupCode : rConfirm ? 'IM19' : rTask && !openTask ? (rTask ? (rTask.status === 'adjusted' ? 'IM20' : rTask.status === 'completed' ? 'IM18' : 'IM17') : 'IM16') : reviewing ? 'IM10' : recounting ? (recountRef ? 'IM13' : 'IM12') : tab === 'regular' ? 'IM1' : tab === 'wall' ? 'IM2' : openTask ? (adjusted[openTask] ? 'IM11' : results[openTask] ? 'IM9' : 'IM8') : 'IM7';
   useEffect(() => {
     onCode(code);
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +97,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
         setCreating(true);
       } else {
         setCreating(false);
-        setTab('removal');
+        setTab('expiry');
         setOpenTask(null);
         const first = removalStore.get().tasks[0]?.id ?? null;
         setROpen(c === 'IM16' ? null : first);
@@ -153,7 +153,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
 
         <main className="im__main">
           <div className="im__kpis">
-            {(tab === 'expiry' || tab === 'removal' ? EXPIRY_KPIS : KPIS).map((k) => (
+            {(tab === 'expiry' ? EXPIRY_KPIS : KPIS).map((k) => (
               <div key={k.label} className="im__kpi">
                 <span className="im__kpi-icon">{Icon[k.icon]}</span>
                 <span className="im__kpi-label">{k.label}</span>
@@ -171,10 +171,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
               Wall to Wall Counts
             </button>
             <button type="button" role="tab" aria-selected={tab === 'expiry'} onClick={() => (setTab('expiry'))}>
-              Expiry Checks
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'removal'} onClick={() => setTab('removal')}>
-              Removal Tasks
+              Expiry Checks and Removals
             </button>
           </div>
 
@@ -186,17 +183,15 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
             <span className="im__filter-btn">{Icon.down}</span>
           </div>
 
-          {tab === 'removal' ? (
-            <RemovalRows openId={rOpen} onOpen={setROpen} onAdjust={() => setRConfirm(true)} />
-          ) : tab === 'expiry' ? (
+          {tab === 'expiry' ? (
             <>
-            <section className="im__table">
-              <div className="im__row im__row--exp im__row--head">
+            <section className="im__table rm-list" aria-label="Expiry checks and removals">
+              <div className="im__row im__row--rm im__row--head">
                 <span>AUDIT ID</span>
+                <span>TASK TYPE</span>
                 <span>STATUS</span>
-                <span>PRODUCTS</span>
-                <span>LAST UPDATED</span>
-                <span>COMPLETED AT</span>
+                <span>SKUS</span>
+                <span>LAST UPDATE</span>
                 <span>PICKER</span>
                 <span />
               </div>
@@ -227,16 +222,16 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
                     {isOpen ? (
                       <TaskDetail task={t} res={res} adjusted={adj} status={status} date={d.replace(/\//g, '.')} time={tm} onClose={() => setOpenTask(null)} onAdjust={() => setReviewing(t.id)} onRecount={() => setRecounting(t.id)} />
                     ) : (
-                      <div className="im__row im__row--exp">
+                      <div className="im__row im__row--rm">
                         <span>{t.id}</span>
+                        <span>Expiry Check</span>
                         {status}
                         <span>
                           {t.skus} SKU{t.skus === 1 ? '' : 's'}
                         </span>
                         {stamp}
-                        {res ? stamp : <span>-</span>}
                         <span>{res ? 'Pelican user' : '-'}</span>
-                        <button type="button" className="im__expand" aria-label={`Expand task ${t.id}`} aria-expanded={false} onClick={() => setOpenTask(t.id)}>
+                        <button type="button" className="im__expand" aria-label={`Expand task ${t.id}`} aria-expanded={false} onClick={() => (setOpenTask(t.id), setROpen(null))}>
                           {Icon.chevron}
                         </button>
                       </div>
@@ -244,22 +239,23 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
                   </div>
                 );
               })}
+              <RemovalRows rowsOnly openId={rOpen} onOpen={(id) => (setROpen(id), id && setOpenTask(null))} onAdjust={() => setRConfirm(true)} />
               {[0, 1].map((i) => (
-                <div key={i} className="im__row im__row--exp">
-                  <span>59112207</span>
+                <div key={i} className="im__row im__row--rm">
+                  <span>{59112207 + i}</span>
+                  <span>{i ? 'FG Removal' : 'Expiry Removal'}</span>
                   <span className="im__status">
                     <b>Unassigned</b>
                     <i />
                     <i />
                     <i />
                   </span>
-                  <span>120 SKUs</span>
+                  <span>{i ? 64 : 120} SKUs</span>
                   <span>
                     20.03.2023
                     <br />
                     14:05:25
                   </span>
-                  <span>-</span>
                   <span>-</span>
                   <span />
                 </div>
@@ -351,7 +347,7 @@ export function InventoryManagement({ created, results, command, onCode, onCreat
         <CreateTask
           onRemoval={(n) => {
             setCreating(false);
-            setTab('removal');
+            setTab('expiry');
             setROpen(null);
             setNote(`${n} Removal task${n === 1 ? '' : 's'} sent to Pelican`);
             setTimeout(() => setNote(null), 4000);
