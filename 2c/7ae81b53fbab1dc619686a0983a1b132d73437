@@ -1,0 +1,23 @@
+src/removal/removal.css
+  s_1bf2109d03fa68::t_53f5c9338c9b9e 130-134
+src/web/InventoryManagement.tsx
+  s_1bf2109d03fa68::t_53f5c9338c9b9e 66,82,100,156,174,186,188-189,191,193-194,225,227,234,242,244-246,253,350
+src/removal/web.tsx
+  s_1bf2109d03fa68::t_53f5c9338c9b9e 137,147,149-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2c7ae81b53fbab1dc619686a0983a1b132d73437",
+  "prompts": {},
+  "sessions": {
+    "s_1bf2109d03fa68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a9e0db0-cf9e-4bc4-adb2-c27988ec01f1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Javier Arocha <arocha.grafico@gmail.com>"
+    }
+  }
+}
